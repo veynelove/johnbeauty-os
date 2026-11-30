@@ -167,9 +167,7 @@ int32_t jlos_socket_send(jlos_socket_t *self, const void *buf, uint32_t len)
         uint32_t sent = 0;
         while (sent < len) {
             uint32_t chunk = len - sent;
-            if (chunk > JLOS_TCP_MSS) {
-                chunk = JLOS_TCP_MSS;
-            }
+            JLOS_CAP_UPPER_SET(chunk, JLOS_TCP_MSS);
 
             jlos_tcp_provider_send(&g_network_stack->tcp, self->proto.tcp, (uint8_t *)buf + sent, (uint16_t)chunk, (JLOS_TCP_PSH | JLOS_TCP_ACK));
             sent += chunk;
@@ -196,14 +194,17 @@ int32_t jlos_socket_recv(jlos_socket_t *self, void *buf, uint32_t len)
         for (;;) {
             uint32_t fl = jlos_spin_lock_irqsave(&tcp->receive_lock);
             bool empty = jlos_list_empty(&tcp->receive_queue);
+            jlos_tcp_socket_state_t state = tcp->state;
             jlos_spin_unlock_irqrestore(&tcp->receive_lock, fl);
             if (!empty) {
                 break;
             }
-            if (self->closed) {
+            if (self->closed || state == JLOS_TCP_CLOSED) {
                 return -1;
             }
-
+            if (state == JLOS_TCP_CLOSE_WAIT) {
+                return 0;
+            }
             jlos_semaphore_wait(&tcp->receive_wait);
         }
         uint32_t fl = jlos_spin_lock_irqsave(&tcp->receive_lock);
@@ -221,6 +222,7 @@ int32_t jlos_socket_recv(jlos_socket_t *self, void *buf, uint32_t len)
         if (n == avail) {
             jlos_net_skb_free(skb);
         }
+        jlos_tcp_provider_send(&g_network_stack->tcp, tcp, nullptr, 0, JLOS_TCP_ACK);
         return (int32_t)n;
     }
     for (;;) {

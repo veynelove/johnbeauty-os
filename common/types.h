@@ -27,6 +27,11 @@ typedef unsigned long               uintptr_t;
 #define JLOS_NET_MAX_SLOTS          65535
 #define JLOS_NET_HASH_CHAIN_NUM     64
 
+#define JLOS_NS_PER_SEC             1000'0000'00ULL
+#define JLOS_NS_PER_MS              1000'000ULL
+#define JLOS_NS_PER_US              1000ULL
+#define JLOS_US_PER_SEC             1000'000ULL
+
 #define BYTES_TO_BE32(x4, x3, x2, x1) \
     ((((uint32_t)(x4) & 0xFF) << 24) | \
      (((uint32_t)(x3) & 0xFF) << 16) | \
@@ -46,6 +51,12 @@ typedef unsigned long               uintptr_t;
 })
 
 #define JLOS_CAP_UPPER(val, max)                ((val) < (max) ? (val) : (max))
+#define JLOS_CAP_UPPER_SET(val, max) \
+    do { \
+        if ((val) > (max)) { \
+            (val) = (max); \
+        } \
+    } while (0)
 
 void jlos_memset(void *ptr, uint8_t value, size_t size);
 void *jlos_memcpy(void *dst, const void *src, size_t size);

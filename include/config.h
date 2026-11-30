@@ -17,6 +17,7 @@
 #define KERNEL_CONFIG_DEBUG_MEMORY      1
 #define KERNEL_CONFIG_ENABLE_TESTS      1
 #define KERNEL_CONFIG_DEBUG_LOG         1
+#define KERNEL_CONFIG_DEBUG_SPINLOCK    0
 
 #define JLOS_KERNEL_DEBUG               1
 

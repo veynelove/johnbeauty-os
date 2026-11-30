@@ -19,7 +19,6 @@
 
 #define JLOS_ARCH_TIMER_PPI_EL1_PHYS   14
 #define JLOS_ARCH_TIMER_CS_SHIFT       10
-#define JLOS_ARCH_TIMER_NS_PER_SEC     1000000000ULL
 
 #define JLOS_ARCH_TIMER_CTL_ENABLE     (1U << 0)
 #define JLOS_ARCH_TIMER_CTL_IMASK      (1U << 1)
@@ -90,7 +89,7 @@ static void timer_set_state_shutdown(void)
 
 static void timer_set_next_event(uint64_t delta_ns)
 {
-    uint64_t ticks = (delta_ns * s_timer_freq) / JLOS_ARCH_TIMER_NS_PER_SEC;
+    uint64_t ticks = (delta_ns * s_timer_freq) / JLOS_NS_PER_SEC;
     if (ticks == 0) {
         ticks = 1;
     }
@@ -171,7 +170,7 @@ static void jlos_arch_timer_init(void)
     s_timer_irq.handle_interrupt = timer_handle_irq;
 
     s_timer_cs.shift = JLOS_ARCH_TIMER_CS_SHIFT;
-    s_timer_cs.mult = (uint32_t)((JLOS_ARCH_TIMER_NS_PER_SEC << JLOS_ARCH_TIMER_CS_SHIFT) / s_timer_freq);
+    s_timer_cs.mult = (uint32_t)((JLOS_NS_PER_SEC << JLOS_ARCH_TIMER_CS_SHIFT) / s_timer_freq);
     jlos_clocksource_register(&s_timer_cs);
     jlos_clock_event_register(&s_timer_evt);
     printk_info("freq = %u hz, intid = %u\n", s_timer_freq, s_timer_intid);

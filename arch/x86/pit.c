@@ -47,7 +47,7 @@ static void pit_set_state_oneshot(void)
 
 static void pit_set_next_event(uint64_t delta_ns)
 {
-    uint64_t count = (delta_ns * JLOS_PIT_INPUT_HZ) / 1000000000ULL;
+    uint64_t count = (delta_ns * JLOS_PIT_INPUT_HZ) / JLOS_NS_PER_SEC;
     if (count == 0) {
         count = 1;
     }

@@ -122,7 +122,7 @@ static void lapic_timer_set_state_shutdown(void)
 
 static void lapic_timer_set_next_event(uint64_t delta_ns)
 {
-    uint32_t count = (uint32_t)((s_lapic_timer_freq * delta_ns) / 1000000000ULL);
+    uint32_t count = (uint32_t)((s_lapic_timer_freq * delta_ns) / JLOS_NS_PER_SEC);
     if (count == 0) {
         count = 1;
     }

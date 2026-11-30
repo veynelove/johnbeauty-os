@@ -9,6 +9,8 @@ uint64_t __udivdi3(uint64_t dividend, uint64_t divisor)
     __attribute__((weak, alias("__udivdi3_generic")));
 uint64_t __udivmoddi4(uint64_t dividend, uint64_t divisor, uint64_t *remainder)
     __attribute__((weak, alias("__udivmoddi4_generic")));
+uint64_t __umoddi3(uint64_t dividend, uint64_t divisor)
+    __attribute__((weak, alias("__umoddi3_generic")));
 
 uint64_t __udivdi3_generic(uint64_t dividend, uint64_t divisor)
 {
@@ -58,4 +60,11 @@ uint64_t __udivmoddi4_generic(uint64_t dividend, uint64_t divisor, uint64_t *rem
         *remainder = dividend;
     }
     return quotient;
+}
+
+uint64_t __umoddi3_generic(uint64_t dividend, uint64_t divisor)
+{
+    uint64_t remainder = 0;
+    __udivmoddi4_generic(dividend, divisor, &remainder);
+    return remainder;
 }

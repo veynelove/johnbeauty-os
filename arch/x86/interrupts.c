@@ -11,6 +11,7 @@
 #include <arch/x86/smp.h>
 #include <arch/x86/ioapic.h>
 #include <arch/x86/paging.h>
+#include <arch/x86/nmi.h>
 #include <hal/paging.h>
 #include <hal/irq.h>
 #include <hal/ext_state.h>
@@ -22,6 +23,7 @@
 #include <kernel/hrtimer.h>
 #include <kernel/multitask.h>
 #include <kernel/softirq.h>
+#include <kernel/kallsyms.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "irq"
 #include <kernel/printk.h>
@@ -295,6 +297,10 @@ static void jlos_signal_deliver_check(uintptr_t esp)
 
 uintptr_t jlos_irq_manager_do_handle(jlos_irq_manager_t* self, uint32_t interrupt, uintptr_t esp)
 {
+    if (interrupt == 0x02) {
+        jlos_arch_nmi_handler(esp);
+        return esp;
+    }
     /* page fault 必须在 IRQ 向量转换之前处理，否则 0x0E 被偏移成 0x2E */
     if (interrupt == 0x0E) {
         jlos_irq_context_t context;
@@ -413,6 +419,60 @@ void jlos_irq_context_init(jlos_irq_context_t *context, uintptr_t arch_state_ptr
     context->instruction_pointer = cpu->eip;
     context->code_segment = cpu->cs;
     context->flags = cpu->eflags;
+}
+
+uintptr_t jlos_arch_read_frame_pointer(void)
+{
+#ifdef CONFIG_X86_64
+    uintptr_t fp;
+    __asm__ __volatile__("movq %%rbp, %0" : "=r"(fp));
+    return fp;
+#else
+    uintptr_t fp;
+    __asm__ __volatile__("movl %%ebp, %0" : "=r"(fp));
+    return fp;
+#endif
+}
+
+void jlos_arch_dump_regs(uintptr_t arch_state_ptr)
+{
+    const jlos_x86_regs_t *r = (const jlos_x86_regs_t *)arch_state_ptr;
+
+    printk_raw("--- trap frame ---\n");
+    jlos_kallsyms_print((uintptr_t)r->eip);
+#ifdef CONFIG_X86_64
+    printk_raw("rsp=0x%x%08x rbp=0x%x%08x eflags=0x%x%08x\n",
+        (uint32_t)(r->user_esp >> 32), (uint32_t)r->user_esp,
+        (uint32_t)(r->rbp >> 32), (uint32_t)r->rbp,
+        (uint32_t)(r->eflags >> 32), (uint32_t)r->eflags);
+    printk_raw("rax=0x%x%08x rbx=0x%x%08x rcx=0x%x%08x rdx=0x%x%08x\n",
+        (uint32_t)(r->rax >> 32), (uint32_t)r->rax,
+        (uint32_t)(r->rbx >> 32), (uint32_t)r->rbx,
+        (uint32_t)(r->rcx >> 32), (uint32_t)r->rcx,
+        (uint32_t)(r->rdx >> 32), (uint32_t)r->rdx);
+    printk_raw("rsi=0x%x%08x rdi=0x%x%08x r8=0x%x%08x r9=0x%x%08x\n",
+        (uint32_t)(r->rsi >> 32), (uint32_t)r->rsi,
+        (uint32_t)(r->rdi >> 32), (uint32_t)r->rdi,
+        (uint32_t)(r->r8 >> 32), (uint32_t)r->r8,
+        (uint32_t)(r->r9 >> 32), (uint32_t)r->r9);
+    printk_raw("r10=0x%x%08x r11=0x%x%08x r12=0x%x%08x r13=0x%x%08x\n",
+        (uint32_t)(r->r10 >> 32), (uint32_t)r->r10,
+        (uint32_t)(r->r11 >> 32), (uint32_t)r->r11,
+        (uint32_t)(r->r12 >> 32), (uint32_t)r->r12,
+        (uint32_t)(r->r13 >> 32), (uint32_t)r->r13);
+    printk_raw("r14=0x%x%08x r15=0x%x%08x cs=0x%x err=0x%x vec=0x%x\n",
+        (uint32_t)(r->r14 >> 32), (uint32_t)r->r14,
+        (uint32_t)(r->r15 >> 32), (uint32_t)r->r15,
+        (uint32_t)r->cs, (uint32_t)r->error, (uint32_t)r->vector);
+#else
+    printk_raw("esp=0x%x ebp=0x%x eflags=0x%x\n",
+        (uint32_t)r->user_esp, (uint32_t)r->ebp, (uint32_t)r->eflags);
+    printk_raw("eax=0x%x ebx=0x%x ecx=0x%x edx=0x%x\n",
+        (uint32_t)r->eax, (uint32_t)r->ebx, (uint32_t)r->ecx, (uint32_t)r->edx);
+    printk_raw("esi=0x%x edi=0x%x cs=0x%x err=0x%x vec=0x%x\n",
+        (uint32_t)r->esi, (uint32_t)r->edi, (uint32_t)r->cs,
+        (uint32_t)r->error, (uint32_t)r->vector);
+#endif
 }
 
 JLOS_INITCALL(JLOS_INITCALL_SUBSYS, jlos_irq_manager_init);

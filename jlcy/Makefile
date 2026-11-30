@@ -80,11 +80,12 @@ $(OBJ_DIR)/user/%.elf: $(OBJ_DIR)/user/%.o $(LIB_OBJS) user/$(ARCH)/$(LINKER_LD)
 FAT32_IMG := $(OBJ_DIR)/fat32.img
 PART_IMG := $(OBJ_DIR)/disk-part.img
 
+DISK_DIR ?= ..
 ifeq ($(ARCH), arm64)
-DISK_OUT := ../disk-arm64.img
+DISK_OUT := $(DISK_DIR)/disk-arm64.img
 else
-DISK_OUT := ../disk.vmdk
-DISK_FLAT := ../disk-flat.vmdk
+DISK_OUT := $(DISK_DIR)/disk.vmdk
+DISK_FLAT := $(DISK_DIR)/disk-flat.vmdk
 endif
 
 .PHONY: disk
@@ -103,12 +104,15 @@ $(PART_IMG): $(FAT32_IMG)
 
 ifeq ($(ARCH), arm64)
 $(DISK_OUT): $(PART_IMG)
+	@mkdir -p $(@D)
 	@cp $(PART_IMG) $@
 else
 $(DISK_FLAT): $(PART_IMG)
+	@mkdir -p $(@D)
 	@cp $(PART_IMG) $@
 
 $(DISK_OUT): $(DISK_FLAT)
+	@mkdir -p $(@D)
 	@echo '# Disk DescriptorFile' > $@
 	@echo 'version=1' >> $@
 	@echo 'CID=ffffff01' >> $@
@@ -137,15 +141,15 @@ CLANGD_CPARAMS = $(filter-out -fno-leading-underscore,$(CPARAMS))
 
 .PHONY: compdb
 compdb:
-	@mkdir -p build
-	@echo "[" > build/compile_commands.json
+	@mkdir -p clangd_build
+	@echo "[" > clangd_build/compile_commands.json
 	@for f in $(C_SRCS); do \
-		echo "  {" >> build/compile_commands.json; \
-		echo "    \"directory\": \"$(shell pwd)\"," >> build/compile_commands.json; \
-		echo "    \"command\": \"$(CC) $(CLANGD_CPARAMS) -c $$f -o /dev/null\"," >> build/compile_commands.json; \
-		echo "    \"file\": \"$$f\"" >> build/compile_commands.json; \
-		echo "  }," >> build/compile_commands.json; \
+		echo "  {" >> clangd_build/compile_commands.json; \
+		echo "    \"directory\": \"$(shell pwd)\"," >> clangd_build/compile_commands.json; \
+		echo "    \"command\": \"$(CC) $(CLANGD_CPARAMS) -c $$f -o /dev/null\"," >> clangd_build/compile_commands.json; \
+		echo "    \"file\": \"$$f\"" >> clangd_build/compile_commands.json; \
+		echo "  }," >> clangd_build/compile_commands.json; \
 	done
-	@sed -i '$$ s/,$$//' build/compile_commands.json
-	@echo "]" >> build/compile_commands.json
-	@echo "compile_commands.json generated in build/ directory"
+	@sed -i '$$ s/,$$//' clangd_build/compile_commands.json
+	@echo "]" >> clangd_build/compile_commands.json
+	@echo "compile_commands.json generated in clangd_build/ directory"

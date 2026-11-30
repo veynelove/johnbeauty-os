@@ -31,6 +31,8 @@ uint32_t jlos_hal_get_cpu_id(void);
 uint32_t jlos_hal_num_cpus(void);
 uintptr_t jlos_smp_per_cpu_offset(uint32_t cpu);
 
+bool jlos_smp_percpu_ready(void);
+
 bool jlos_hal_need_resched(void);
 void jlos_hal_set_need_resched(bool val);
 void jlos_hal_set_need_resched_on(uint32_t cpu, bool val);

@@ -15,7 +15,7 @@
 #define JLOS_KERNEL_LOG_SUBSYS "timek"
 #include <kernel/printk.h>
 
-#define JLOS_TICK_PERIOD_NS     (1000000000ULL / JLOS_HAL_TIME_FREQ_HZ)
+#define JLOS_TICK_PERIOD_NS     (JLOS_NS_PER_SEC / JLOS_HAL_TIME_FREQ_HZ)
 
 static uint64_t       s_realtime_base_ns;
 static uint64_t       s_tsc_base;

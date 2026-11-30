@@ -11,6 +11,7 @@
 #include <kernel/initcall.h>
 #include <kernel/memory_manager.h>
 #include <kernel/page_frame_allocator.h>
+#include <kernel/timek.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "smp"
 #include <kernel/printk.h>
@@ -97,6 +98,13 @@ uintptr_t jlos_smp_per_cpu_offset(uint32_t cpu)
     return s_per_cpu_offsets[cpu];
 }
 
+static bool s_percpu_ready = false;
+
+bool jlos_smp_percpu_ready(void)
+{
+    return s_percpu_ready;
+}
+
 void jlos_smp_init(void)
 {
     for (uint32_t i = 0; i < JLOS_MAX_CPUS; i++) {
@@ -104,6 +112,7 @@ void jlos_smp_init(void)
     }
     *this_cpu_ptr(jlos_cpu_needs_resched) = 0;
     *this_cpu_ptr(jlos_cpu_online) = 1;
+    s_percpu_ready = true;
 }
 
 static void jlos_smp_alloc_percpu_areas(void)
@@ -152,6 +161,7 @@ void jlos_arch_smp_send_ipi(uint32_t cpu, uint32_t sgi)
 
 void jlos_hal_smp_boot_aps(void)
 {
+    jlos_timek_init();
     uint32_t num = jlos_hal_num_cpus();
     if (num <= 1) {
         return;

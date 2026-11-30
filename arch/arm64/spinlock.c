@@ -38,61 +38,36 @@ static inline void jlos_arm64_store_release16(volatile uint16_t *p, uint16_t val
         : "memory");
 }
 
-void jlos_spinlock_init(jlos_spinlock_t *lock)
+uint16_t jlos_arch_spin_fetch_next(jlos_spinlock_t *lock)
 {
-    if (!lock) {
-        return;
-    }
-    lock->lock_word.value = 0;
+    return jlos_arm64_fetch_add16(&lock->lock_word.tickets.next, 1);
 }
 
-void jlos_spinlock_destroy(jlos_spinlock_t *lock)
+uint16_t jlos_arch_spin_load_owner(jlos_spinlock_t *lock)
 {
-    if (!lock) {
-        return;
-    }
-    lock->lock_word.value = 0;
+    return jlos_arm64_load_acquire16(&lock->lock_word.tickets.owner);
 }
 
-void jlos_spin_lock(jlos_spinlock_t *lock)
+void jlos_arch_spin_store_owner(jlos_spinlock_t *lock, uint16_t owner)
 {
-    if (!lock) {
-        return;
-    }
-    uint16_t my_ticket = jlos_arm64_fetch_add16(&lock->lock_word.tickets.next, 1);
-    while (jlos_arm64_load_acquire16(&lock->lock_word.tickets.owner) != my_ticket) {
-        __asm__ __volatile__("yield" ::: "memory");
-    }
-    jlos_mb();
+    jlos_arm64_store_release16(&lock->lock_word.tickets.owner, owner);
 }
 
-void jlos_spin_unlock(jlos_spinlock_t *lock)
+void jlos_arch_spin_cpu_relax(void)
 {
-    if (!lock) {
-        return;
-    }
-    jlos_mb();
-    uint16_t next_owner = lock->lock_word.tickets.owner + 1;
-    jlos_arm64_store_release16(&lock->lock_word.tickets.owner, next_owner);
+    __asm__ __volatile__("yield" ::: "memory");
 }
 
-uint32_t jlos_spin_lock_irqsave(jlos_spinlock_t *lock)
+void jlos_arch_spin_irq_save(uint32_t *flags)
 {
-    if (!lock) {
-        return 0;
-    }
-    uint32_t daif;
+    uintptr_t daif;
     __asm__ __volatile__("mrs %0, daif" : "=r"(daif));
     __asm__ __volatile__("msr daifset, #2" ::: "memory");
-    jlos_spin_lock(lock);
-    return daif;
+    *flags = (uint32_t)daif;
 }
 
-void jlos_spin_unlock_irqrestore(jlos_spinlock_t *lock, uint32_t flags)
+void jlos_arch_spin_irq_restore(uint32_t flags)
 {
-    if (!lock) {
-        return;
-    }
-    jlos_spin_unlock(lock);
-    __asm__ __volatile__("msr daif, %0" :: "r"(flags) : "memory");
+    uintptr_t daif = (uintptr_t)flags;
+    __asm__ __volatile__("msr daif, %0" :: "r"(daif) : "memory");
 }

@@ -9,6 +9,7 @@
 #include <kernel/paging.h>
 #include <kernel/page_frame_allocator.h>
 #include <kernel/timek.h>
+#include <kernel/exception_recover.h>
 #include <hal/mmu.h>
 #include <hal/hal.h>
 #include <hal/context.h>
@@ -355,4 +356,10 @@ JLOS_TEST(multitask, sleep_until_cascade)
         JLOS_TEST_GE(g_sleep_cascade_wake_tick, t0 + 300);
     }
     reap_zombies();
+}
+
+JLOS_TEST(multitask, dump_stack)
+{
+    jlos_dump_stack();
+    JLOS_TEST_TRUE(1);
 }

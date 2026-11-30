@@ -4,8 +4,138 @@
  */
 
 #include <kernel/sync.h>
+#include <include/config.h>
+#include <hal/smp.h>
+#include <hal/context.h>
+#include <kernel/timek.h>
+#include <kernel/multitask.h>
+#include <kernel/exception_recover.h>
+
+#define JLOS_KERNEL_LOG_SUBSYS "sync"
+#include <kernel/printk.h>
 
 extern jlos_task_manager_t *g_task_manager_ptr;
+
+static bool s_spinlock_null_warned = false;
+
+static void jlos_spinlock_null_warn(void)
+{
+    if (!s_spinlock_null_warned) {
+        s_spinlock_null_warned = true;
+        printk_raw("spinlock null\n");
+    }
+}
+
+void jlos_spinlock_init(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        return;
+    }
+    lock->lock_word.value = 0;
+}
+
+void jlos_spinlock_destroy(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        return;
+    }
+    lock->lock_word.value = 0;
+}
+
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+static void jlos_spin_debug_acquire(jlos_spinlock_t *lock, uint32_t irq_flag, uintptr_t pc)
+{
+    if (!jlos_smp_percpu_ready()) {
+        return;
+    }
+    lock->debug.owner_cpu      = jlos_hal_get_cpu_id();
+    lock->debug.owner_task     = jlos_hal_current_task();
+    lock->debug.owner_pc       = pc;
+    lock->debug.owner_fp       = jlos_arch_read_frame_pointer();
+    lock->debug.acquire_ticks = jlos_timek_get_ticks();
+    lock->debug.irq_flag       = irq_flag;
+}
+#endif
+
+void jlos_spin_lock(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        jlos_spinlock_null_warn();
+        return;
+    }
+    uint16_t my_ticket = jlos_arch_spin_fetch_next(lock);
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+    uint32_t spins = 0;
+#endif
+    while (jlos_arch_spin_load_owner(lock) != my_ticket) {
+        jlos_arch_spin_cpu_relax();
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+        spins++;
+        if (spins >= JLOS_SPIN_TIMEOUT_SPINS) {
+            jlos_spinlock_timeout_report(lock, spins);
+            spins = 0;
+        }
+#endif
+    }
+    jlos_mb();
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+    jlos_spin_debug_acquire(lock, 0, (uintptr_t)__builtin_return_address(0));
+#endif
+}
+
+void jlos_spin_unlock(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        return;
+    }
+    jlos_mb();
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+    lock->debug.owner_task = nullptr;
+#endif
+    jlos_arch_spin_store_owner(lock, lock->lock_word.tickets.owner + 1);
+}
+
+uint32_t jlos_spin_lock_irqsave(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        jlos_spinlock_null_warn();
+        return 0;
+    }
+    uint32_t flags;
+    jlos_arch_spin_irq_save(&flags);
+    jlos_spin_lock(lock);
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+    jlos_spin_debug_acquire(lock, 1, (uintptr_t)__builtin_return_address(0));
+#endif
+    return flags;
+}
+
+void jlos_spin_unlock_irqrestore(jlos_spinlock_t *lock, uint32_t flags)
+{
+    if (!lock) {
+        return;
+    }
+    jlos_spin_unlock(lock);
+    jlos_arch_spin_irq_restore(flags);
+}
+
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+void jlos_spinlock_timeout_report(jlos_spinlock_t *lock, uint32_t spins)
+{
+    jlos_task_t *owner = (jlos_task_t *)lock->debug.owner_task;
+    uint64_t now = jlos_timek_get_ticks();
+
+    printk_raw("spinlock timeout: lock=%p spins=%u\n", (void *)lock, spins);
+    if (!lock->debug.owner_task) {
+        printk_raw("  no owner recorded, waiting for ticket owner=%u\n", lock->lock_word.tickets.owner);
+        return;
+    }
+    printk_raw("  owner cpu=%u task=%s pc=0x%lx held_ticks=%llu irq=%u\n",
+               lock->debug.owner_cpu, owner->name, (unsigned long)lock->debug.owner_pc,
+               (unsigned long long)(now - lock->debug.acquire_ticks), lock->debug.irq_flag);
+    jlos_dump_stack_from(lock->debug.owner_fp);
+}
+#endif
 
 static void wait_enqueue(jlos_list_head_t *q, jlos_task_t *task)
 {

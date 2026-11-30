@@ -97,13 +97,13 @@ uint64_t jlos_hal_rtc_read_ns(void)
 
     uint32_t local_sec = rtc_date_to_unix(full_year, month, day, hour, min, sec);
     uint32_t unix_sec = local_sec - JLOS_WALLCLOCK_UTC_OFFSET_SEC;
-    return (uint64_t)unix_sec * 1000000000ULL;
+    return (uint64_t)unix_sec * JLOS_NS_PER_SEC;
 }
 
 static void rtc_init(void)
 {
     uint64_t ns = jlos_hal_rtc_read_ns();
-    uint32_t secs = (uint32_t)(ns / 1000000000ULL);
+    uint32_t secs = (uint32_t)(ns / JLOS_NS_PER_SEC);
     printk_info("rtc: %u seconds since epoch\n", secs);
 }
 

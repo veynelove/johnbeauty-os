@@ -5,8 +5,10 @@
 chcp 65001 >nul
 set BITS=%1
 if "%BITS%"=="" set BITS=64
-set ISO_SRC=johnkernel-x86_64.iso
-if "%BITS%"=="32" set ISO_SRC=johnkernel-x86_32.iso
+set ISO_SRC=out/x86_64/johnkernel-x86_64.iso
+if "%BITS%"=="32" set ISO_SRC=out/x86_32/johnkernel-x86_32.iso
+set DISK_DIR=out/x86_64
+if "%BITS%"=="32" set DISK_DIR=out/x86_32
 echo ========================================
 echo  自动化构建与启动流程
 echo ========================================
@@ -15,12 +17,12 @@ set VMX_PATH=E:\johnbeauty\johnbeauty.vmx
 set VMRUN=F:\vmware\vmrun.exe
 
 echo.
-echo [0/5] 正在关闭 johnbeauty 虚拟机...
+echo [0/4] 正在关闭 johnbeauty 虚拟机...
 "%VMRUN%" -T player stop "%VMX_PATH%" hard >nul 2>nul
 timeout /t 3 /nobreak >nul
 
 echo.
-echo [1/5] 正在远程编译 Ubuntu 项目...
+echo [1/4] 正在远程编译 Ubuntu 项目...
 ssh -t veyne@192.168.159.128 "cd ~/johnbeauty-os/ && make clean && make BITS=%BITS%"
 if errorlevel 1 (
     echo.
@@ -30,7 +32,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/5] 正在下载 ISO 文件到 Windows 桌面...
+echo [2/4] 正在下载 ISO 文件到 Windows 桌面...
 scp veyne@192.168.159.128:~/johnbeauty-os/%ISO_SRC% C:\Users\johnbeauty\Desktop\johnkernel.iso
 if errorlevel 1 (
     echo.
@@ -40,9 +42,9 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/5] 正在下载磁盘镜像到 Windows 桌面...
-scp veyne@192.168.159.128:~/johnbeauty-os/disk.vmdk C:\Users\johnbeauty\Desktop\disk.vmdk
-scp veyne@192.168.159.128:~/johnbeauty-os/disk-flat.vmdk C:\Users\johnbeauty\Desktop\disk-flat.vmdk
+echo [3/4] 正在下载磁盘镜像到 Windows 桌面...
+scp veyne@192.168.159.128:~/johnbeauty-os/%DISK_DIR%/disk.vmdk C:\Users\johnbeauty\Desktop\disk.vmdk
+scp veyne@192.168.159.128:~/johnbeauty-os/%DISK_DIR%/disk-flat.vmdk C:\Users\johnbeauty\Desktop\disk-flat.vmdk
 if errorlevel 1 (
     echo.
     echo [错误] 磁盘镜像下载失败
@@ -51,17 +53,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [4/5] 正在远程删除 Ubuntu 项目编译产物...
-ssh -t veyne@192.168.159.128 "cd ~/johnbeauty-os/ && make clean"
-if errorlevel 1 (
-    echo.
-    echo [错误] 删除失败
-    pause
-    exit /b 1
-)
-
-echo.
-echo [5/5] 正在启动 johnbeauty 虚拟机...
+echo [4/4] 正在启动 johnbeauty 虚拟机...
 "%VMRUN%" -T player start "%VMX_PATH%"
 
 if errorlevel 1 (

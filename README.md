@@ -16,6 +16,8 @@ vscode下载clangd插件，禁用microsoft的c/c++插件，编译数据库按架
 ```bash
 make ARCH=x86 compdb      # -> build/x86_64/compile_commands.json
 make ARCH=arm64 compdb    # -> build/arm64/compile_commands.json
+
+make compdb && make ARCH=arm64 compdb && make -C jlcy compdb
 ```
 
 ```
@@ -70,6 +72,8 @@ make ARCH=arm64
 make ARCH=arm64 run #编译并在qemu运行arm64镜像,运行日志存放在out/serial.log里。(note: x86镜像请通过auto_build_run bat脚本，在虚拟机启动)
 
 make clean      # 清理编译生成产物，包括jlcy子项目编译产物
+
+make test   # 编译运行qemu x86/arm64测试
 ```
 
 1. 根目录auto_build_run.test文件存放有.bat文件内容，可用于自动编译加载iso，不过在运行之前需要修改文件内容:

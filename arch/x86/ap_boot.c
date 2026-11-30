@@ -144,6 +144,7 @@ void jlos_ap_main(void)
 
 void jlos_hal_smp_boot_aps(void)
 {
+    jlos_timek_init();
     uint32_t num_cpus = jlos_hal_num_cpus();
     if (num_cpus <= 1) {
         return;

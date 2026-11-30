@@ -18,6 +18,7 @@
 #include <kernel/multitask.h>
 #include <kernel/paging.h>
 #include <kernel/softirq.h>
+#include <kernel/kallsyms.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "irq"
 #include <kernel/printk.h>
@@ -186,6 +187,35 @@ void jlos_arm64_bad_dispatch(uint32_t kind)
     for (;;) {
         jlos_hal_halt();
     }
+}
+
+uintptr_t jlos_arch_read_frame_pointer(void)
+{
+    uintptr_t fp;
+    __asm__ __volatile__("mov %0, x29" : "=r"(fp));
+    return fp;
+}
+
+void jlos_arch_dump_regs(uintptr_t arch_state_ptr)
+{
+    const jlos_arm64_pt_regs_t *r = (const jlos_arm64_pt_regs_t *)arch_state_ptr;
+
+    printk_raw("--- trap frame ---\n");
+    jlos_kallsyms_print((uintptr_t)r->pc);
+    printk_raw("sp=0x%x%08x pstate=0x%x esr=0x%x far=0x%x\n",
+        (uint32_t)(r->sp >> 32), (uint32_t)r->sp,
+        (uint32_t)r->pstate, (uint32_t)r->esr, (uint32_t)r->far);
+    for (uint32_t i = 0; i < 28; i += 4) {
+        printk_raw("x%u=0x%x%08x x%u=0x%x%08x x%u=0x%x%08x x%u=0x%x%08x\n",
+            i,     (uint32_t)(r->regs[i] >> 32),     (uint32_t)r->regs[i],
+            i + 1, (uint32_t)(r->regs[i + 1] >> 32), (uint32_t)r->regs[i + 1],
+            i + 2, (uint32_t)(r->regs[i + 2] >> 32), (uint32_t)r->regs[i + 2],
+            i + 3, (uint32_t)(r->regs[i + 3] >> 32), (uint32_t)r->regs[i + 3]);
+    }
+    printk_raw("x28=0x%x%08x x29=0x%x%08x x30=0x%x%08x\n",
+        (uint32_t)(r->regs[28] >> 32), (uint32_t)r->regs[28],
+        (uint32_t)(r->regs[29] >> 32), (uint32_t)r->regs[29],
+        (uint32_t)(r->regs[30] >> 32), (uint32_t)r->regs[30]);
 }
 
 JLOS_INITCALL(JLOS_INITCALL_SUBSYS, jlos_irq_manager_init);

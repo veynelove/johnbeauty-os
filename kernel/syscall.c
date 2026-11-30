@@ -616,10 +616,10 @@ static int32_t syscall_nanosleep(uintptr_t arg1, uintptr_t arg2, uintptr_t arg3)
     if (!jlos_copy_from_user(ts, (const void *)arg1, sizeof(ts))) {
         return -SYSCALL_EFAULT;
     }
-    if (ts[1] >= 1000000000) {
+    if (ts[1] >= JLOS_NS_PER_SEC) {
         return -SYSCALL_ENINVAL;
     }
-    uint64_t ns = (uint64_t)ts[0] * 1000000000 + ts[1];
+    uint64_t ns = (uint64_t)ts[0] * JLOS_NS_PER_SEC + ts[1];
     jlos_task_sleep_hrtimer(g_task_manager_ptr, ns);
     return 0;
 }
@@ -648,8 +648,8 @@ static int32_t syscall_gettimeofday(uintptr_t arg1, uintptr_t arg2, uintptr_t ar
 {
     uint64_t ns = jlos_timek_get_realtime_ns();
     uint32_t tv[2];
-    tv[0] = (uint32_t)(ns / 1000000000ULL);
-    tv[1] = (uint32_t)((ns % 1000000000ULL) / 1000);
+    tv[0] = (uint32_t)(ns / JLOS_NS_PER_SEC);
+    tv[1] = (uint32_t)((ns % JLOS_NS_PER_SEC) / JLOS_NS_PER_US);
     if (arg1 && !jlos_copy_to_user((void *)arg1, tv, sizeof(tv))) {
         return -SYSCALL_EFAULT;
     }
@@ -667,8 +667,8 @@ static int32_t syscall_clock_gettime(uintptr_t arg1, uintptr_t arg2, uintptr_t a
         ns = jlos_timek_get_monotonic_ns();
     }
     uint32_t ts[2];
-    ts[0] = (uint32_t)(ns / 1000000000ULL);
-    ts[1] = (uint32_t)(ns % 1000000000ULL);
+    ts[0] = (uint32_t)(ns / JLOS_NS_PER_SEC);
+    ts[1] = (uint32_t)(ns % JLOS_NS_PER_SEC);
     if (arg2 && !jlos_copy_to_user((void *)arg2, ts, sizeof(ts))) {
         return -SYSCALL_EFAULT;
     }
@@ -687,10 +687,10 @@ static int32_t syscall_settimeofday(uintptr_t arg1, uintptr_t arg2, uintptr_t ar
     if (!jlos_copy_from_user(tv, (const void *)arg1, sizeof(tv))) {
         return -SYSCALL_EFAULT;
     }
-    if (tv[1] >= 1000000) {
+    if (tv[1] >= JLOS_US_PER_SEC) {
         return -SYSCALL_ENINVAL;
     }
-    uint64_t ns = (uint64_t)tv[0] * 1000000000 + (uint64_t)tv[1] * 1000;
+    uint64_t ns = (uint64_t)tv[0] * JLOS_NS_PER_SEC + (uint64_t)tv[1] * JLOS_NS_PER_US;
     jlos_timek_set_realtime(ns);
     return 0;
 }
@@ -708,10 +708,10 @@ static int32_t syscall_clock_settime(uintptr_t arg1, uintptr_t arg2, uintptr_t a
     if (!jlos_copy_from_user(ts, (const void *)arg2, sizeof(ts))) {
         return -SYSCALL_EFAULT;
     }
-    if (ts[1] >= 1000000000) {
+    if (ts[1] >= JLOS_NS_PER_SEC) {
         return -SYSCALL_ENINVAL;
     }
-    uint64_t ns = (uint64_t)ts[0] * 1000000000 + ts[1];
+    uint64_t ns = (uint64_t)ts[0] * JLOS_NS_PER_SEC + ts[1];
     jlos_timek_set_realtime(ns);
     return 0;
 }

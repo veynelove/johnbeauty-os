@@ -28,11 +28,13 @@ static int32_t socket_echo_client(int32_t server_fd_inherited)
     if (connect(fd, (const sockaddr_t *)&addr, sizeof(addr)) != 0) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
+    printf("client: send\n");
     int32_t n = send(fd, JLOS_SOCKET_ECHO_MSG, sizeof(JLOS_SOCKET_ECHO_MSG) - 1, 0);
     if (n <= 0) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
     char buf[64];
+    printf("client: recv echo\n");
     int32_t got = recv(fd, buf, sizeof(buf) - 1, 0);
     if (got != n) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
@@ -74,16 +76,23 @@ int main(void)
     if (child_pid < 0) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
+    printf("server: accepted\n");
     int32_t conn = accept(server_fd, nullptr, nullptr);
     if (conn < 0) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
     char buf[64];
+    printf("server: recv data\n");
     int32_t n = recv(conn, buf, sizeof(buf) - 1, 0);
     if (n <= 0) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
     if (send(conn, buf, (uint32_t)n, 0) != n) {
+        return JLOS_SOCKET_ECHO_FAIL_MAGIC;
+    }
+    printf("server: recv eof\n");
+    int32_t eof = recv(conn, buf, sizeof(buf) - 1, 0);
+    if (eof) {
         return JLOS_SOCKET_ECHO_FAIL_MAGIC;
     }
     task_fd_close(conn);

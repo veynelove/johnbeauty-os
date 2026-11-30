@@ -14,7 +14,6 @@
 #include <kernel/printk.h>
 
 #define JLOS_PL031_REG_DR           0x00
-#define JLOS_PL031_NS_PER_SEC       1000000000ULL
 
 static uintptr_t s_pl031_base;
 static bool s_pl031_found;
@@ -47,7 +46,7 @@ uint64_t jlos_hal_rtc_read_ns(void)
         return 0;
     }
     uint32_t seconds = jlos_io_mmio_read32((volatile void *)(s_pl031_base + JLOS_PL031_REG_DR));
-    return (uint64_t)seconds * JLOS_PL031_NS_PER_SEC;
+    return (uint64_t)seconds * JLOS_NS_PER_SEC;
 }
 
 static void pl031_init(void)
@@ -57,7 +56,7 @@ static void pl031_init(void)
         printk_err("no pl031 rtc in fdt\n");
         return;
     }
-    printk_info("rtc: %u seconds since epoch\n", (uint32_t)(ns / JLOS_PL031_NS_PER_SEC));
+    printk_info("rtc: %u seconds since epoch\n", (uint32_t)(ns / JLOS_NS_PER_SEC));
 }
 
 JLOS_INITCALL(JLOS_INITCALL_LATE, pl031_init);

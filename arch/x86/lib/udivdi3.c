@@ -85,3 +85,10 @@ uint64_t __udivmoddi4(uint64_t dividend, uint64_t divisor, uint64_t *remainder)
     }
     return quotient;
 }
+
+uint64_t __umoddi3(uint64_t dividend, uint64_t divisor)
+{
+    uint64_t remainder = 0;
+    __udivmoddi4(dividend, divisor, &remainder);
+    return remainder;
+}

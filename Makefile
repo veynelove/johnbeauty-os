@@ -31,7 +31,6 @@ include $(srctree)/arch/$(ARCH)/Makefile
 
 .DEFAULT_GOAL := all
 
-objtree := out/$(ARCH)$(OBJTREE_SUFFIX)
 
 CROSS_COMPILE ?=
 CC      := $(CROSS_COMPILE)gcc
@@ -39,8 +38,9 @@ AS      := $(CROSS_COMPILE)as
 LD      := $(CROSS_COMPILE)ld
 OBJCOPY := $(CROSS_COMPILE)objcopy
 OBJDUMP := $(CROSS_COMPILE)objdump
+NM      := $(CROSS_COMPILE)nm
 
-CFLAGS := -I$(srctree) -nostdlib -ffreestanding -fno-builtin -std=gnu2x -fno-stack-protector -fno-pic -fno-pie -Wall -Wextra -Wno-address-of-packed-member -O2 -g -Werror $(ARCH_DEFINE) $(ARCH_CFLAGS)
+CFLAGS := -I$(srctree) -nostdlib -ffreestanding -fno-builtin -std=gnu2x -fno-stack-protector -fno-pic -fno-pie -Wall -Wextra -Wno-address-of-packed-member -O2 -g -fno-omit-frame-pointer -Werror $(ARCH_DEFINE) $(ARCH_CFLAGS)
 
 LDFLAGS := $(ARCH_LDFLAGS)
 
@@ -66,11 +66,18 @@ quiet_cmd_lds    =  LDS     $@
       cmd_lds    = $(CC) $(ARCH_DEFINE) -E -P -x assembler-with-cpp -o $@ $<
 
 quiet_cmd_link   =  LD      $@
-      cmd_link   = $(LD) $(LDFLAGS) -T $(LDSCRIPT_BIN) -o $@ $(OBJS)
+      cmd_link   = $(LD) $(LDFLAGS) -T $(LDSCRIPT_BIN) -o $@ $(OBJS) $(KALLSYMS_OBJ)
+
+quiet_cmd_link_stage1 = LD      $@
+      cmd_link_stage1 = $(LD) $(LDFLAGS) --unresolved-symbols=ignore-all -T $(LDSCRIPT_BIN) -o $@ $(OBJS)
 
 cmd = @set -e; \
 	$(if $($(quiet)cmd_$(1)), echo '  $($(quiet)cmd_$(1))';) \
 	$(cmd_$(1))
+
+KALLSYMS_ELF := $(objtree)/vmlinux.stage1
+KALLSYMS_SRC := $(objtree)/kallsyms.S
+KALLSYMS_OBJ := $(objtree)/kallsyms.o
 
 all: banner
 	@t0=$$(date +%s); \
@@ -107,7 +114,19 @@ $(objtree)/%.o: %.S
 	@mkdir -p $(@D)
 	$(call cmd,as_o_S)
 
-$(TARGET_BIN): $(LDSCRIPT_BIN) $(OBJS)
+$(KALLSYMS_ELF): $(LDSCRIPT_BIN) $(OBJS)
+	$(call cmd,link_stage1)
+
+$(KALLSYMS_SRC): $(KALLSYMS_ELF) build/gen_kallsyms.sh
+	@mkdir -p $(@D)
+	@echo '  GEN     $@'
+	@sh build/gen_kallsyms.sh "$(NM)" "$(KALLSYMS_ELF)" "$(JLOS_BITS)" "$(ARCH)" > $@
+
+$(KALLSYMS_OBJ): $(KALLSYMS_SRC)
+	@mkdir -p $(@D)
+	$(call cmd,as_o_S)
+
+$(TARGET_BIN): $(LDSCRIPT_BIN) $(OBJS) $(KALLSYMS_OBJ)
 	$(call cmd,link)
 
 .PHONY: clean
@@ -122,7 +141,11 @@ clean:
 install: $(TARGET_BIN)
 	@sudo cp $(TARGET_BIN) /boot/$(TARGET_BIN)
 
-COMPDB_DIR := build/$(ARCH)$(OBJTREE_SUFFIX)
+.PHONY: test
+test:
+	@sh build/run_tests.sh
+
+COMPDB_DIR := clangd_build/$(ARCH)$(OBJTREE_SUFFIX)
 
 .PHONY: compdb
 compdb:
@@ -139,3 +162,4 @@ compdb:
 		echo ']'; \
 	} > $(COMPDB_DIR)/compile_commands.json
 	@echo '  DONE    clangd database ready'
+	

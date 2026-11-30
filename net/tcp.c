@@ -71,6 +71,7 @@ static void jlos_tcp_retrans_ack(jlos_tcp_socket_t *socket, uint32_t ack_host)
     }
     bool empty = jlos_list_empty(&socket->retrans_queue);
     jlos_spin_unlock_irqrestore(&socket->retrans_lock, fl);
+    jlos_semaphore_post(&socket->state_event);
     if (empty) {
         jlos_hrtimer_cancel(jlos_hrtimer_get_base(), &socket->retrans_timer);
         socket->retrans_timeout_ms = JLOS_TCP_RETRANS_TIMEOUT_INIT_MS;
@@ -123,7 +124,10 @@ static void jlos_tcp_send_segment(jlos_tcp_provider_t *self, jlos_tcp_socket_t *
     msg->dst_port = socket->remote_port;
     msg->acknowledgement_number = JLOS_SWAP_ENDIAN_32(socket->acknowledgement_number);
     msg->sequence_number = JLOS_SWAP_ENDIAN_32(seq_host);
-    msg->window_size = JLOS_SWAP_ENDIAN_16(JLOS_TCP_WINDOW_MAX);
+
+    uint32_t rcv_window = JLOS_TCP_RCVBUF_SIZE - socket->receive_bytes;
+    JLOS_CAP_UPPER_SET(rcv_window, JLOS_TCP_WINDOW_MAX);
+    msg->window_size = JLOS_SWAP_ENDIAN_16((uint16_t)rcv_window);
     msg->urgent_ptr = 0;
     if (flags & JLOS_TCP_SYN) {
         uint8_t *opt = (uint8_t *)msg + sizeof(jlos_tcp_header_t);
@@ -361,9 +365,11 @@ static bool jlos_tcp_provider_on_internet_protocol_received(jlos_tcp_provider_t*
     }
     bool reset = false;
 
+
     if (socket && (flags & JLOS_TCP_RST)) {
         socket->state = JLOS_TCP_CLOSED;
         jlos_tcp_retrans_ack(socket, JLOS_TCP_SEQ_MAX);
+        jlos_semaphore_post(&socket->receive_wait);
     }
     if (socket && socket->state == JLOS_TCP_TIME_WAIT) {
         jlos_tcp_retrans_ack(socket, JLOS_SWAP_ENDIAN_32(msg->acknowledgement_number));
@@ -385,6 +391,7 @@ static bool jlos_tcp_provider_on_internet_protocol_received(jlos_tcp_provider_t*
                     conn->local_ip = skb->dst_ip;
                     conn->remote_port = msg->src_port;
                     conn->remote_ip = skb->src_ip;
+
                     conn->acknowledgement_number = JLOS_SWAP_ENDIAN_32(msg->sequence_number) + 1;
                     conn->sequence_number = jlos_tcp_initial_sequence(conn);
                     jlos_tcp_key_t key = {conn->local_ip, conn->local_port};
@@ -441,6 +448,7 @@ static bool jlos_tcp_provider_on_internet_protocol_received(jlos_tcp_provider_t*
                     default:
                         reset = true;
                 }
+                jlos_semaphore_post(&socket->receive_wait);
                 break;
             case JLOS_TCP_ACK: {
                 bool skip_payload = false;

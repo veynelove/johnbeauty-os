@@ -123,7 +123,7 @@ static const uint16_t s_days_before_month[] = {
 static void printk_put_realtime(void)
 {
     uint64_t ns = jlos_timek_get_realtime_ns();
-    uint32_t unix_sec = (uint32_t)(ns / 1000000000) + JLOS_WALLCLOCK_UTC_OFFSET_SEC;
+    uint32_t unix_sec = (uint32_t)(ns / JLOS_NS_PER_SEC) + JLOS_WALLCLOCK_UTC_OFFSET_SEC;
     uint32_t secs_in_day = unix_sec % 86400;
     uint32_t h = secs_in_day / 3600;
     uint32_t m = (secs_in_day % 3600) / 60;
@@ -185,17 +185,17 @@ static char printk_level_char(int level)
 }
 #endif
 
-static void printk_print_prefix(uint32_t ticks, int level, const char *subsys, const char *func)
+static void printk_print_prefix(uint64_t now_ns, int level, const char *subsys, const char *func)
 {
     if (level < 0) {
         return;
     }
 #if JLOS_KERNEL_LOG_REALTIME
     printk_put_realtime();
-    (void)ticks;
+    (void)now_ns;
 #elif JLOS_KERNEL_LOG_PRINT_TIME
-    uint32_t sec = ticks / JLOS_HAL_TIME_FREQ_HZ;
-    uint32_t us  = (ticks % JLOS_HAL_TIME_FREQ_HZ) * (1000000 / JLOS_HAL_TIME_FREQ_HZ);
+    uint32_t sec = (uint32_t)(now_ns / JLOS_NS_PER_SEC);
+    uint32_t us  = (uint32_t)((now_ns % JLOS_NS_PER_SEC) / JLOS_NS_PER_US);
     jlos_console_putc('[');
     printk_put_uint(sec, 10, false);
     jlos_console_putc('.');
@@ -203,7 +203,7 @@ static void printk_print_prefix(uint32_t ticks, int level, const char *subsys, c
     jlos_console_putc(']');
     jlos_console_putc(' ');
 #else
-    (void)ticks;
+    (void)now_ns;
 #endif
 #if JLOS_KERNEL_LOG_PRINT_LEVEL
     jlos_console_putc('[');
@@ -237,7 +237,7 @@ void printk(int level, const char *subsys, const char *func, const char *fmt, ..
     va_start(ap, fmt);
 
     uint32_t flags = jlos_spin_lock_irqsave(&s_printk_lock);
-    uint32_t ticks = jlos_timek_get_ticks();
+    uint64_t now_ns = jlos_timek_get_monotonic_ns();
     int at_line_start = 1;
 
     for (int i = 0; fmt[i] != '\0'; i++) {
@@ -247,7 +247,7 @@ void printk(int level, const char *subsys, const char *func, const char *fmt, ..
             continue;
         }
         if (at_line_start) {
-            printk_print_prefix(ticks, level, subsys, func);
+            printk_print_prefix(now_ns, level, subsys, func);
             at_line_start = 0;
         }
         if (fmt[i] == '%') {

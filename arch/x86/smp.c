@@ -34,16 +34,24 @@ static uintptr_t s_per_cpu_offsets[JLOS_MAX_CPUS];
 static uint32_t s_num_cpus = 1;
 static uint32_t s_cpu_apic_ids[JLOS_MAX_CPUS];
 
+static bool s_percpu_ready = false;
+
+bool jlos_smp_percpu_ready(void)
+{
+    return s_percpu_ready;
+}
+
 void jlos_smp_init(void)
 {
     jlos_memset(s_per_cpu_offsets, 0, sizeof(s_per_cpu_offsets));
     s_per_cpu_offsets[0] = 0;
-    
+
     jlos_cpu_id = 0;
     jlos_cpu_online = true;
     jlos_cpu_kernel_stack = kernel_stack;
     jlos_cpu_kernel_stack_bottom = kernel_stack_bottom;
     jlos_cpu_kernel_stack_size = (uint32_t)(kernel_stack - kernel_stack_bottom);
+    s_percpu_ready = true;
 }
 
 uint32_t jlos_hal_get_cpu_id(void)

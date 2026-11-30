@@ -51,15 +51,16 @@ void jlos_hal_disable_interrupts(void)
 
 uint32_t jlos_hal_irq_save(void)
 {
-    uint32_t daif;
+    uintptr_t daif;
     __asm__ __volatile__("mrs %0, daif" : "=r"(daif));
     __asm__ __volatile__("msr daifset, #2" ::: "memory");
-    return daif;
+    return (uint32_t)daif;
 }
 
 void jlos_hal_irq_restore(uint32_t flags)
 {
-    __asm__ __volatile__("msr daif, %0" :: "r"(flags) : "memory");
+    uintptr_t daif = (uintptr_t)flags;
+    __asm__ __volatile__("msr daif, %0" :: "r"(daif) : "memory");
 }
 
 void jlos_hal_cpu_relax(void)

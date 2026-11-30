@@ -68,11 +68,11 @@ static void tsc_register(void)
     s_tsc_cs.rating = 300;
     s_tsc_cs.read = tsc_read;
     s_tsc_cs.shift = JLOS_TSC_SHIFT;
-    s_tsc_cs.mult = (uint32_t)((1000000000ULL << JLOS_TSC_SHIFT) / freq);
+    s_tsc_cs.mult = (uint32_t)((JLOS_NS_PER_SEC << JLOS_TSC_SHIFT) / freq);
     s_tsc_cs.mask = 0xFFFFFFFFFFFFFFFFULL;
 
     jlos_clocksource_register(&s_tsc_cs);
-    printk_info("freq = %u MHz\n", (uint32_t)(freq / 1000000));
+    printk_info("freq = %u MHz\n", (uint32_t)(freq / JLOS_NS_PER_US));
 }
 
 JLOS_INITCALL(JLOS_INITCALL_SUBSYS, tsc_register);

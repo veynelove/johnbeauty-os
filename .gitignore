@@ -9,7 +9,7 @@ out/
 iso/
 
 # clangd 编译数据库
-build/
+clangd_build/
 .cache/
 
 # VS Code 配置（如果你不想提交）
