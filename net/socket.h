@@ -11,6 +11,7 @@
 #include <net/udp.h>
 #include <dsa/list.h>
 #include <hal/spinlock.h>
+#include <hal/atomic.h>
 #include <kernel/sync.h>
 
 #define JLOS_SOCKET_DOMAIN_INET     2
@@ -20,6 +21,7 @@
 #define JLOS_SOCKET_RECVBUF_SIZE    (64 * 1024)
 
 typedef struct {
+    jlos_atomic_t       ref_count;
     uint32_t            domain;
     uint32_t            type;
     uint32_t            protocol;
@@ -58,5 +60,7 @@ int32_t jlos_socket_recv(jlos_socket_t *self, void *buf, uint32_t len);
 void jlos_socket_close(jlos_socket_t *self);
 
 void jlos_socket_getpeer_name(jlos_socket_t *self, uint32_t *ip, uint16_t *port);
+void jlos_socket_get(jlos_socket_t *self);
+void jlos_socket_put(jlos_socket_t *self);
 
 #endif

@@ -151,3 +151,8 @@ void jlos_arch_exec_return(jlos_paging_context_t *pc, uintptr_t entry, uintptr_t
         : : "r"(entry), "r"((uint64_t)JLOS_ARM64_SPSR_EL0T), "r"(stack_top) : "memory");
     __builtin_unreachable();
 }
+
+jlos_task_t *jlos_hal_prev_task(void)
+{
+    return *this_cpu_ptr(jlos_cpu_prev_task);
+}

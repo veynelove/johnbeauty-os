@@ -310,18 +310,31 @@ jlos_vfs_file_t *jlos_vfs_open(const char *path, uint32_t flags, uint32_t mode)
     return file;
 }
 
-int jlos_vfs_close(jlos_vfs_file_t *file)
+void jlos_vfs_file_get(jlos_vfs_file_t *file)
+{
+    if (file) {
+        jlos_atomic_inc(&file->ref_count);
+    }
+}
+
+void jlos_vfs_file_put(jlos_vfs_file_t *file)
 {
     if (!file) {
-        return -1;
+        return;
     }
-    int ret = 0;
-    if (file->f_ops && file->f_ops->close) {
-        ret = file->f_ops->close(file);
+    if (jlos_atomic_dec_return(&file->ref_count) == 0) {
+        if (file->f_ops && file->f_ops->close) {
+            file->f_ops->close(file);
+        }
+        jlos_vfs_dentry_put(file->dentry);
+        jlos_kfree(file);
     }
-    jlos_vfs_dentry_put(file->dentry);
-    jlos_kfree(file);
-    return ret;
+}
+
+int jlos_vfs_close(jlos_vfs_file_t *file)
+{
+    jlos_vfs_file_put(file);
+    return 0;
 }
 
 int jlos_vfs_unlink(const char *path)

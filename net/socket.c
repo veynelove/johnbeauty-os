@@ -56,6 +56,7 @@ jlos_socket_t *jlos_socket_create(uint32_t domain, uint32_t type, uint32_t proto
         return nullptr;
     }
     jlos_memset(self, 0, sizeof(jlos_socket_t));
+    jlos_atomic_set(&self->ref_count, 1);
     self->domain = domain;
     self->type = type;
     self->protocol = protocol;
@@ -65,6 +66,20 @@ jlos_socket_t *jlos_socket_create(uint32_t domain, uint32_t type, uint32_t proto
     jlos_spinlock_init(&self->recv_lock);
     jlos_semaphore_init(&self->recv_wait, 0);
     return self;
+}
+
+void jlos_socket_get(jlos_socket_t *self)
+{
+    if (self) {
+        jlos_atomic_inc(&self->ref_count);
+    }
+}
+
+void jlos_socket_put(jlos_socket_t *self)
+{
+    if (self && jlos_atomic_dec_return(&self->ref_count) == 0) {
+        jlos_socket_destroy(self);
+    }
 }
 
 int32_t jlos_socket_bind(jlos_socket_t *self, uint32_t ip, uint16_t port)

@@ -120,6 +120,7 @@ vectors:
 /* 内核任务首入：x19 = entrypoint（context_switch 恢复序列载入） */
 .global jlos_task_entry_stub
 jlos_task_entry_stub:
+    bl      jlos_sched_finish_switch
     mov     x29, xzr
     msr     daifclr, #2
     blr     x19
@@ -128,6 +129,7 @@ jlos_task_entry_stub:
 /* 用户任务首入：x20 = 用户 pc, x21 = 用户 sp */
 .global jlos_task_user_entry_stub
 jlos_task_user_entry_stub:
+    bl      jlos_sched_finish_switch
     msr     elr_el1, x20
     msr     spsr_el1, xzr
     msr     sp_el0, x21
@@ -136,6 +138,7 @@ jlos_task_user_entry_stub:
 /* fork 子任务首入：x19 = 预置 trapframe 基址 */
 .global jlos_task_ret_from_fork_stub
 jlos_task_ret_from_fork_stub:
+    bl      jlos_sched_finish_switch
     mov     sp, x19
     RESTORE_FRAME
 

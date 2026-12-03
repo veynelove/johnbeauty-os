@@ -20,7 +20,6 @@ extern void jlos_arch_task_init_arch(jlos_cpu_state_t *cpustate, jlos_mmu_t *mmu
                 uint8_t *stack, uint32_t stack_size);
 extern void jlos_arch_task_init_arch_user(jlos_cpu_state_t *cpustate, jlos_mmu_t *mmu, void (*entrypoint)(void),
                 uint8_t *stack, uint32_t stack_size, uintptr_t user_stack_top);
-
 extern void jlos_arch_task_copy_thread(jlos_task_t *child, const jlos_cpu_state_t *parent_trapframe,
     uint8_t *child_kern_stack, uint32_t child_kern_stack_siize, uint32_t child_user_stack);
 
@@ -35,5 +34,6 @@ void jlos_hal_set_current_task(jlos_task_t *task);
 
 void jlos_hal_set_prev_task(jlos_task_t *task);
 bool jlos_hal_is_task_in_use(jlos_task_t *task);
+jlos_task_t *jlos_hal_prev_task(void);
 
 #endif

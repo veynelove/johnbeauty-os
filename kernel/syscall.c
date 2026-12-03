@@ -241,8 +241,9 @@ static int32_t syscall_task_fd_close(uintptr_t arg1, uintptr_t arg2, uintptr_t a
             break;
         }
         case JLOS_TASK_FD_NET_SOCKET:
-            jlos_socket_destroy((jlos_socket_t *)fd_entry->obj);
-            fd_entry->obj = nullptr;
+            if (fd_entry->obj) {
+                jlos_socket_put((jlos_socket_t *)fd_entry->obj);
+            }
             break;
         default:
             break;
@@ -831,7 +832,7 @@ static int32_t syscall_socket(uintptr_t arg1, uintptr_t arg2, uintptr_t arg3)
     }
     int32_t fd = jlos_task_fd_malloc(current_task, JLOS_TASK_FD_NET_SOCKET);
     if (fd < 0) {
-        jlos_socket_destroy(socket);
+        jlos_socket_put(socket);
         return -SYSCALL_ENOMEM;
     }
     jlos_task_fd_t *fd_entry = jlos_task_fd_get(current_task, fd);
@@ -889,7 +890,7 @@ static int32_t syscall_accept(uintptr_t arg1, uintptr_t arg2, uintptr_t arg3)
     }
     int32_t fd = jlos_task_fd_malloc(current_task, JLOS_TASK_FD_NET_SOCKET);
     if (fd < 0) {
-        jlos_socket_destroy(child);
+        jlos_socket_put(child);
         return -SYSCALL_ENOMEM;
     }
     jlos_task_fd_t *fd_entry = jlos_task_fd_get(current_task, fd);

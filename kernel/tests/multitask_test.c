@@ -13,6 +13,7 @@
 #include <hal/mmu.h>
 #include <hal/hal.h>
 #include <hal/context.h>
+#include <hal/atomic.h>
 
 
 #define JLOS_KERNEL_LOG_SUBSYS "t_sched"
@@ -144,6 +145,17 @@ static void ring3_nanosleep_test_entry(void)
     char *envp[] = {nullptr};
     jlos_task_t *current_task = jlos_hal_current_task();
     int ret = jlos_process_exec_elf(current_task, "/nanosleep_test.elf", 1, argv, envp);
+    if (ret < 0) {
+        jlos_process_exit(current_task, 0);
+    }
+}
+
+static void ring3_fork_close_test_entry(void)
+{
+    char *argv[] = {"/fork_close_test.elf", nullptr};
+    char *envp[] = {nullptr};
+    jlos_task_t *current_task = jlos_hal_current_task();
+    int ret = jlos_process_exec_elf(current_task, "/fork_close_test.elf", 1, argv, envp);
     if (ret < 0) {
         jlos_process_exit(current_task, 0);
     }
@@ -355,6 +367,80 @@ JLOS_TEST(multitask, sleep_until_cascade)
     if (g_sleep_cascade_done) {
         JLOS_TEST_GE(g_sleep_cascade_wake_tick, t0 + 300);
     }
+    reap_zombies();
+}
+
+#define STRESS_TASKS    8
+#define STRESS_ITERS    500
+
+static volatile uint32_t g_stress_count[STRESS_TASKS];
+static jlos_atomic_t     g_stress_claim;
+
+static void stress_task_entry(void)
+{
+    uint32_t idx = (uint32_t)jlos_atomic_inc_return(&g_stress_claim) - 1;
+    if (idx >= STRESS_TASKS) {
+        idx = STRESS_TASKS - 1;
+    }
+
+    for (uint32_t i = 0; i < STRESS_ITERS; i++) {
+        g_stress_count[idx]++;
+        jlos_task_t *me = jlos_hal_current_task();
+        me->yield = true;
+        jlos_task_manager_schedule(g_task_manager_ptr);
+    }
+    kernel_task_exit();
+}
+
+JLOS_TEST(multitask, smp_steal_stress)
+{
+    s_mgr = g_task_manager_ptr;
+    jlos_atomic_set(&g_stress_claim, 0);
+    for (uint32_t i = 0; i < STRESS_TASKS; i++) {
+        g_stress_count[i] = 0;
+    }
+
+    for (uint32_t i = 0; i < STRESS_TASKS; i++) {
+        JLOS_ASSERT_NOT_NULL(spawn_kernel_task(stress_task_entry, "mt_stress"));
+    }
+
+    uint32_t t0 = jlos_timek_get_ticks();
+    bool all_done = false;
+    while (!all_done && jlos_timek_get_ticks() - t0 < 1000) {
+        all_done = true;
+        for (uint32_t i = 0; i < STRESS_TASKS; i++) {
+            if (g_stress_count[i] < STRESS_ITERS) {
+                all_done = false;
+                break;
+            }
+        }
+        if (!all_done) {
+            for (volatile int k = 0; k < 20000; k++);
+        }
+    }
+
+    for (uint32_t i = 0; i < STRESS_TASKS; i++) {
+        JLOS_TEST_EQ(g_stress_count[i], STRESS_ITERS);
+    }
+    reap_zombies();
+}
+
+JLOS_TEST(multitask, ring3_fork_close)
+{
+    s_mgr = g_task_manager_ptr;
+    jlos_task_t *t = spawn_kernel_task(ring3_fork_close_test_entry, "mt_fork_close");
+    JLOS_ASSERT_NOT_NULL(t);
+    uint32_t pid = t->pid;
+    int exited = 0;
+
+    uint32_t t0 = jlos_timek_get_ticks();
+    while (!exited && jlos_timek_get_ticks() - t0 < 5000) {
+        if (jlos_task_check_zombie_exit(s_mgr, pid, 42)) {
+            exited = 1;
+        }
+        for (volatile int k = 0; k < 20000; k++);
+    }
+    JLOS_TEST_TRUE(exited);
     reap_zombies();
 }
 

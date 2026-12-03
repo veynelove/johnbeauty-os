@@ -20,6 +20,7 @@
 #include <kernel/kthread.h>
 #include <fs/elf.h>
 #include <fs/vfs.h>
+#include <net/socket.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "sched"
 #include <kernel/printk.h>
@@ -54,36 +55,56 @@ static void rq_enqueue(jlos_task_manager_t *self, jlos_task_t *t)
     jlos_task_runqueue_t *rq = &self->rq[t->cpu];
     uint32_t level = clamp_pri(t->priority);
     uint32_t flags = jlos_spin_lock_irqsave(&rq->lock);
+    if (t->on_rq) {
+        jlos_spin_unlock_irqrestore(&rq->lock, flags);
+        return;
+    }
     jlos_list_add_tail(&t->rq_node, &rq->queue[level].head);
     rq->queue[level].count++;
     rq->nonempty |= (1U << level);
+    t->on_rq = true;
     jlos_spin_unlock_irqrestore(&rq->lock, flags);
 }
 
 static jlos_task_t *rq_dequeue(jlos_task_manager_t *self)
 {
     jlos_task_runqueue_t *rq = &self->rq[jlos_hal_get_cpu_id()];
+    jlos_task_t *current = jlos_hal_current_task();
+    jlos_task_t *picked = nullptr;
+    uint32_t picked_level = 0;
     uint32_t flags = jlos_spin_lock_irqsave(&rq->lock);
-    if (!rq->nonempty) {
-        jlos_spin_unlock_irqrestore(&rq->lock, flags);
-        return nullptr;
-    }
-    int level = __builtin_ctz(rq->nonempty);
-    jlos_list_head_t *first = rq->queue[level].head.next;
-    jlos_list_del_init(first);
-    if (--rq->queue[level].count == 0) {
-        rq->nonempty &= ~(1U << level);
+    for (uint32_t l = 0; l < JLOS_TASK_MLFQ_LEVELS && !picked; l++) {
+        if (!(rq->nonempty & (1U << l))) {
+            continue;
+        }
+        jlos_list_head_t *pos;
+        jlos_list_for_each(pos, &rq->queue[l].head) {
+            jlos_task_t *t = container_of(pos, jlos_task_t, rq_node);
+            if (t->on_cpu && t != current) {
+                continue;
+            }
+            jlos_list_del_init(&t->rq_node);
+            if (--rq->queue[l].count == 0) {
+                rq->nonempty &= ~(1U << l);
+            }
+            t->on_rq = false;
+            picked = t;
+            picked_level = l;
+            break;
+        }
     }
     jlos_spin_unlock_irqrestore(&rq->lock, flags);
-    jlos_task_t *t = container_of(first, jlos_task_t, rq_node);
+    if (!picked) {
+        return nullptr;
+    }
     uint32_t now = jlos_timek_get_ticks();
-    uint32_t boost = (now - t->last_ready_tick) / JLOS_TASK_MLFQ_AGING_TICKS;
-    boost = JLOS_CAP_UPPER(boost, (uint32_t)level);
-    level -= boost;
-    t->priority = level;
-    t->default_slice = (2U << level);
-    t->last_ready_tick = now;
-    return t;
+    uint32_t boost = (now - picked->last_ready_tick) / JLOS_TASK_MLFQ_AGING_TICKS;
+    boost = JLOS_CAP_UPPER(boost, (uint32_t)picked_level);
+    picked_level -= boost;
+    picked->priority = picked_level;
+    picked->default_slice = (2U << picked_level);
+    picked->last_ready_tick = now;
+    return picked;
 }
 
 static void rq_remove_specific(jlos_task_manager_t *self, jlos_task_t *t)
@@ -94,9 +115,12 @@ static void rq_remove_specific(jlos_task_manager_t *self, jlos_task_t *t)
     uint32_t l = clamp_pri(t->priority);
     jlos_task_runqueue_t *rq = &self->rq[t->cpu];
     uint32_t flags = jlos_spin_lock_irqsave(&rq->lock);
-    jlos_list_del_init(&t->rq_node);
-    if (--rq->queue[l].count == 0) {
-        rq->nonempty &= ~(1U << l);
+    if (t->on_rq) {
+        jlos_list_del_init(&t->rq_node);
+        if (--rq->queue[l].count == 0) {
+            rq->nonempty &= ~(1U << l);
+        }
+        t->on_rq = false;
     }
     jlos_spin_unlock_irqrestore(&rq->lock, flags);
 }
@@ -195,6 +219,8 @@ void jlos_task_init_1(jlos_task_t *self, const char *name)
     self->sleep_node.expires = 0;
     self->slot_idx = -1;
     self->cpu = jlos_hal_get_cpu_id();
+    self->on_cpu = false;
+    self->on_rq = false;
     self->kthread = nullptr;
     jlos_arch_task_ext_init(self);
 }
@@ -508,6 +534,39 @@ void jlos_task_fd_free(jlos_task_t *task, int32_t fd)
     task->fds[fd].flags = 0;
 }
 
+void jlos_task_fd_table_put(jlos_task_t *task)
+{
+    if (!task || !task->fds) {
+        return;
+    }
+    for (int i = 0; i < JLOS_TASK_FDS_NUM; i++) {
+        jlos_task_fd_t *e = &task->fds[i];
+        switch (e->type) {
+            case JLOS_TASK_FD_PIPE:
+                if (e->obj) {
+                    jlos_pipe_close((jlos_pipe_t *)e->obj);
+                    jlos_pipe_ref_dec((jlos_pipe_t *)e->obj);
+                }
+                break;
+            case JLOS_TASK_FD_FILE:
+                if (e->obj) {
+                    jlos_vfs_close((jlos_vfs_file_t *)e->obj);
+                }
+                break;
+            case JLOS_TASK_FD_NET_SOCKET:
+                if (e->obj) {
+                    jlos_socket_put((jlos_socket_t *)e->obj);
+                }
+                break;
+            default:
+                break;
+        }
+        e->type = JLOS_TASK_FD_UNUSED;
+        e->obj = nullptr;
+        e->flags = 0;
+    }
+}
+
 static jlos_task_t *jlos_idle_task_alloc(void)
 {
     uint8_t *stack_base = nullptr;
@@ -564,6 +623,7 @@ void jlos_task_manager_init()
     self->num_tasks = 1;
     jlos_hash_chain_insert(&self->pid_hash, &self->idle_task[0]->pid, &self->idle_task[0]->pid_hash_node);
     jlos_hal_set_current_task(self->idle_task[0]);
+    self->idle_task[0]->on_cpu = true;
     return;
 halt:
     for (;;) {
@@ -721,6 +781,8 @@ void jlos_task_manager_schedule(jlos_task_manager_t* self)
 
     if (idx < 0) {
         printk_err("next = %p not in tasks[], fallback failed\n", next);
+        rq_remove_specific(self, prev);
+        JLOS_TASK_SET_RUNNING(prev);
         jlos_hal_irq_restore(sched_eflags);
         return;
     }
@@ -731,11 +793,12 @@ void jlos_task_manager_schedule(jlos_task_manager_t* self)
     
     jlos_hal_set_prev_task(prev);
     jlos_hal_set_current_task(next);
+    next->on_cpu = true;
     JLOS_TASK_SET_RUNNING(next);
     jlos_hal_set_need_resched(false);
 
     jlos_hal_context_switch(&prev->sp.value, next->sp.value);
-    jlos_hal_set_prev_task(nullptr);
+    jlos_sched_finish_switch();
     jlos_hal_irq_restore(sched_eflags);
 }
 
@@ -771,8 +834,7 @@ void jlos_task_manager_tick_and_schedule(jlos_task_manager_t *self)
     }
 }
 
-static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task_t *parent,
-    const jlos_cpu_state_t *parent_trapframe, uint32_t clone_flags, uint32_t child_stack)
+static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task_t *parent, const jlos_cpu_state_t *parent_trapframe, uint32_t clone_flags, uint32_t child_stack)
 {
     jlos_task_t *child = (jlos_task_t *)jlos_memory_slab_cache_alloc(s_task_cache);
     if (!child) {
@@ -785,6 +847,8 @@ static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task
         return nullptr;
     }
     *child = *parent;
+    child->on_cpu = false;
+    child->on_rq = false;
     jlos_arch_task_ext_init(child);
     child->stack = (uint8_t *)jlos_kalloc(JLOS_TASK_STACK_SIZE);
     child->stack_size = JLOS_TASK_STACK_SIZE;
@@ -856,8 +920,22 @@ static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task
     }
     if (child->fds) {
         for (int i = 0; i < JLOS_TASK_FDS_NUM; i++) {
-            if (child->fds[i].type == JLOS_TASK_FD_PIPE && child->fds[i].obj) {
-                jlos_pipe_ref_inc((jlos_pipe_t *)child->fds[i].obj);
+            jlos_task_fd_t *e = &child->fds[i];
+            if (!e->obj) {
+                continue;
+            }
+            switch (e->type) {
+                case JLOS_TASK_FD_PIPE:
+                    jlos_pipe_ref_inc((jlos_pipe_t *)e->obj);
+                    break;
+                case JLOS_TASK_FD_FILE:
+                    jlos_vfs_file_get((jlos_vfs_file_t *)e->obj);
+                    break;
+                case JLOS_TASK_FD_NET_SOCKET:
+                    jlos_socket_get((jlos_socket_t *)e->obj);
+                    break;
+                default:
+                    break;
             }
         }
     }
@@ -943,8 +1021,8 @@ static void wake_waiter_locked(jlos_task_manager_t *self, uint32_t exited_pid)
     if (!task || !g_task_manager_ptr) {
         goto halt;
     }
+    jlos_task_fd_table_put(task);
     JLOS_TASK_SET_ZOMBIE(task, exit_code);
-
     {
         jlos_task_manager_t *mgr = g_task_manager_ptr;
         uint32_t flags = jlos_spin_lock_irqsave(&mgr->manager_lock);
@@ -956,7 +1034,6 @@ static void wake_waiter_locked(jlos_task_manager_t *self, uint32_t exited_pid)
         }
         jlos_spin_unlock_irqrestore(&mgr->manager_lock, flags);
     }
-    
     jlos_hal_set_need_resched(true);
     jlos_task_manager_schedule(g_task_manager_ptr);
     printk_err("exit: BUG pid=%u returned from schedule!\n", task->pid);
@@ -998,29 +1075,42 @@ void jlos_sched_wake_waiter(jlos_task_manager_t *self, uint32_t exited_pid)
 static uint32_t rq_task_count(jlos_task_manager_t *self, uint32_t cpu)
 {
     jlos_task_runqueue_t *rq = &self->rq[cpu];
+    uint32_t fl = jlos_spin_lock_irqsave(&rq->lock);
     uint32_t count = 0;
     for (uint32_t l = 0; l < JLOS_TASK_MLFQ_LEVELS; l++) {
         count += rq->queue[l].count;
     }
+    jlos_spin_unlock_irqrestore(&rq->lock, fl);
     return count;
 }
 
-static jlos_task_t *rq_steal_cpu(jlos_task_manager_t *self, uint32_t cpu)
+static jlos_task_t *rq_steal_cpu(jlos_task_manager_t *self, uint32_t victim, uint32_t target)
 {
-    jlos_task_runqueue_t *rq = &self->rq[cpu];
+    jlos_task_runqueue_t *rq = &self->rq[victim];
+    jlos_task_t *picked = nullptr;
     uint32_t flags = jlos_spin_lock_irqsave(&rq->lock);
-    if (!rq->nonempty) {
-        jlos_spin_unlock_irqrestore(&rq->lock, flags);
-        return nullptr;
-    }
-    int level = __builtin_ctz(rq->nonempty);
-    jlos_list_head_t *first = rq->queue[level].head.next;
-    jlos_list_del_init(first);
-    if (--rq->queue[level].count == 0) {
-        rq->nonempty &= ~(1U << level);
+    for (uint32_t l = 0; l < JLOS_TASK_MLFQ_LEVELS && !picked; l++) {
+        if (!(rq->nonempty & (1U << l))) {
+            continue;
+        }
+        jlos_list_head_t *pos;
+        jlos_list_for_each(pos, &rq->queue[l].head) {
+            jlos_task_t *t = container_of(pos, jlos_task_t, rq_node);
+            if (t->on_cpu) {
+                continue;
+            }
+            jlos_list_del_init(&t->rq_node);
+            if (--rq->queue[l].count == 0) {
+                rq->nonempty &= ~(1U << l);
+            }
+            t->on_rq = false;
+            t->cpu = target;
+            picked = t;
+            break;
+        }
     }
     jlos_spin_unlock_irqrestore(&rq->lock, flags);
-    return container_of(first, jlos_task_t, rq_node);
+    return picked;
 }
 
 void jlos_sched_balance(jlos_task_manager_t *self)
@@ -1044,9 +1134,8 @@ void jlos_sched_balance(jlos_task_manager_t *self)
     if (busiest == cpu || max_count == 0) {
         return;
     }
-    jlos_task_t *t = rq_steal_cpu(self, busiest);
+    jlos_task_t *t = rq_steal_cpu(self, busiest, cpu);
     if (t) {
-        t->cpu = cpu;
         rq_enqueue(self, t);
     }
 }
@@ -1068,9 +1157,9 @@ void jlos_sched_init_cpu(void)
         }
     }
     jlos_task_manager_add_task(self, idle);
-    jlos_task_manager_enqueue(self, idle);
     self->idle_task[cpu] = idle;
     jlos_hal_set_current_task(idle);
+    idle->on_cpu = true;
 }
 
 int32_t jlos_signal_send(jlos_task_t *t, uint32_t sig)
@@ -1362,6 +1451,28 @@ int jlos_process_exec_elf(jlos_task_t *task, const char *path, int argc, char *c
 
     jlos_arch_exec_return(task->mm->pc, entry, user_stack_top);
     return 0;
+}
+
+void jlos_sched_finish_switch(void)
+{
+    jlos_task_t *prev = jlos_hal_prev_task();
+    if (!prev) {
+        return;
+    }
+    jlos_task_manager_t *self = g_task_manager_ptr;
+    uint32_t cpu = prev->cpu;
+    bool need_resched = (prev->status == JLOS_TASK_READY);
+    if (self && cpu < jlos_hal_num_cpus()) {
+        uint32_t fl = jlos_spin_lock_irqsave(&self->rq[cpu].lock);
+        prev->on_cpu = false;
+        jlos_spin_unlock_irqrestore(&self->rq[cpu].lock, fl);
+    } else {
+        prev->on_cpu = false;
+    }
+    jlos_hal_set_prev_task(nullptr);
+    if (need_resched) {
+        jlos_sched_set_need_resched_on(cpu);
+    }
 }
 
 static void jlos_task_caches_init(void)

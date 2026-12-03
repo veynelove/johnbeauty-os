@@ -143,6 +143,8 @@ int jlos_vfs_read(jlos_vfs_file_t *file, uint8_t *buf, uint32_t count);
 int jlos_vfs_write(jlos_vfs_file_t *file, const uint8_t *buf, uint32_t count);
 int jlos_vfs_lseek(jlos_vfs_file_t *file, int32_t offset, int whence);
 int jlos_vfs_readdir(jlos_vfs_file_t *file, jlos_vfs_dentry_t *dirent);
+void jlos_vfs_file_get(jlos_vfs_file_t *file);
+void jlos_vfs_file_put(jlos_vfs_file_t *file);
 
 void jlos_vfs_inode_get(jlos_vfs_inode_t *inode);
 void jlos_vfs_inode_put(jlos_vfs_inode_t *inode);

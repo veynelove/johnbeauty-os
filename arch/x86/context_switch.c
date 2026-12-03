@@ -79,6 +79,7 @@ __attribute__((naked)) void jlos_task_entry_stub(void)
 {
 #ifdef CONFIG_X86_64
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "xorq %%rbp, %%rbp\n\t"
         "sti\n\t"
         "call *%%rbx\n\t"
@@ -86,6 +87,7 @@ __attribute__((naked)) void jlos_task_entry_stub(void)
         ::: "memory");
 #else
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "xorl %%ebp, %%ebp\n\t"
         "sti\n\t"
         "call *%%ebx\n\t"
@@ -98,6 +100,7 @@ __attribute__((naked)) void jlos_task_user_entry_stub(void)
 {
 #ifdef CONFIG_X86_64
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "movw $" JLOS_X86_ASM_XSTR(JLOS_X86_USER_DS) ", %%ax\n\t"
         "movw %%ax, %%fs\n\t"
 
@@ -105,6 +108,7 @@ __attribute__((naked)) void jlos_task_user_entry_stub(void)
         ::: "memory");
 #else
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "movw $" JLOS_X86_ASM_XSTR(JLOS_X86_USER_DS) ", %%ax\n\t"
         "movw %%ax, %%ds\n\t"
         "movw %%ax, %%es\n\t"
@@ -119,6 +123,7 @@ __attribute__((naked)) void jlos_task_ret_from_fork_stub(void)
 {
 #ifdef CONFIG_X86_64
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "movw $" JLOS_X86_ASM_XSTR(JLOS_X86_USER_DS) ", %%ax\n\t"
         "movw %%ax, %%fs\n\t"
 
@@ -142,6 +147,7 @@ __attribute__((naked)) void jlos_task_ret_from_fork_stub(void)
         ::: "memory");
 #else
     __asm__ __volatile__(
+        "call jlos_sched_finish_switch\n\t"
         "movw $" JLOS_X86_ASM_XSTR(JLOS_X86_USER_DS) ", %%ax\n\t"
         "movw %%ax, %%ds\n\t"
         "movw %%ax, %%es\n\t"
@@ -374,4 +380,9 @@ void jlos_arch_exec_return(jlos_paging_context_t *pc, uintptr_t entry, uintptr_t
         : "eax"
     );
 #endif
+}
+
+jlos_task_t *jlos_hal_prev_task(void)
+{
+    return this_cpu_read(jlos_cpu_prev_task);
 }
