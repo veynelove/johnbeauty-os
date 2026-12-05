@@ -128,11 +128,11 @@ x86_64
 [1970-01-01 08:00:00] [D] [acpi] [jlos_acpi_init] cpu id = 2, apic_id = 4
 [1970-01-01 08:00:00] [D] [acpi] [jlos_acpi_init] cpu id = 3, apic_id = 6
 [1970-01-01 08:00:00] [I] [ioapic] [jlos_ioapic_init] ioapic id = 1, gsi_base = 0, gsi_count = 24
-[1970-01-01 08:00:00] [I] [lapic] [jlos_arch_lapic_timer_calibrate] lapic timer freq = 66153800 hz
-[1970-01-01 08:00:00] [I] [tsc] [tsc_register] freq = 2497 MHz
+[1970-01-01 08:00:00] [I] [lapic] [jlos_arch_lapic_timer_calibrate] lapic timer freq = 66136600 hz
+[1970-01-01 08:00:00] [I] [tsc] [tsc_register] freq = 2497149 MHz
 [1970-01-01 08:00:00] [D] [pci] [pci_network_controller_handle] amd am79c973 pci command: 0x7
 [1970-01-01 08:00:00] [D] [pci] [pci_network_controller_handle] allocating amd am79c973 driver structure
-[1970-01-01 08:00:00] [D] [pci] [pci_network_controller_handle] amd am79c9973 driver allocated at: 0xffff800000c40008
+[1970-01-01 08:00:00] [D] [pci] [pci_network_controller_handle] amd am79c9973 driver allocated at: 0xffff800000c60008
 [1970-01-01 08:00:00] [I] [eth] [jlos_amd_am79c973_init] IRQ=b interrupt=2b
 [1970-01-01 08:00:00] [D] [eth] [jlos_amd_am79c973_init] MAC port registers: C 0 7A 29 A0 1F
 [1970-01-01 08:00:00] [D] [eth] [jlos_amd_am79c973_init] init RLEN=0x50 (32 recv) SLEN=0x30 (8 send)
@@ -142,152 +142,184 @@ x86_64
 [1970-01-01 08:00:00] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
 [1970-01-01 08:00:00] [I] [clocks] [clocksource_select] selected = TSC, rating = 300
 [1970-01-01 08:00:00] [D] [rootfs] [jlos_rootfs_init] rootfs mounted on partition 0, type 0xc
-[2026-11-08 11:32:54] [I] [rtc] [rtc_init] rtc: 1794108774 seconds since epoch
-[2026-11-08 11:32:54] [I] [lapic] [jlos_arch_lapic_init] lapic id = 2, base = 0xfee00000
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] AP 1 online
-[2026-11-08 11:32:54] [I] [smp] [jlos_hal_smp_boot_aps] AP 1 (apic 2) brought up
-[2026-11-08 11:32:54] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] ap 1 idle ready
-[2026-11-08 11:32:54] [I] [lapic] [jlos_arch_lapic_init] lapic id = 4, base = 0xfee00000
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] AP 2 online
-[2026-11-08 11:32:54] [I] [smp] [jlos_hal_smp_boot_aps] AP 2 (apic 4) brought up
-[2026-11-08 11:32:54] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] ap 2 idle ready
-[2026-11-08 11:32:54] [I] [lapic] [jlos_arch_lapic_init] lapic id = 6, base = 0xfee00000
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] AP 3 online
-[2026-11-08 11:32:54] [I] [smp] [jlos_hal_smp_boot_aps] AP 3 (apic 6) brought up
-[2026-11-08 11:32:54] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
-[2026-11-08 11:32:54] [D] [eth] [jlos_amd_am79c973_activate] BCR written with 0x102
-[2026-11-08 11:32:54] [I] [smp] [jlos_ap_main] ap 3 idle ready
-[2026-11-08 11:32:54] [D] [eth] [jlos_amd_am79c973_activate] CSR0 written with 0x04 (STOP)
-[2026-11-08 11:32:54] [I] [eth] [jlos_amd_am79c973_activate] STOP acknowledged
-[2026-11-08 11:32:54] [D] [eth] [jlos_amd_am79c973_activate] post-start CSR0=0x1f3 STRT=1 INEA=1 INTR=1 RXON=1 TXON=1 RINT=0 TINT=0 IDON=1
-[2026-11-08 11:32:54] [I] [eth] [jlos_amd_am79c973_activate] activation complete
-[2026-11-08 11:32:54] [I] [net] [network_init] initializing network stack (unconfigured)
-[2026-11-08 11:32:54] [I] [arp] [jlos_arp_init] initializing ARP protocol
-[2026-11-08 11:32:54] [I] [udp] [jlos_udp_provider_init] initialized
-[2026-11-08 11:32:54] [I] [dhcp] [jlos_dhcp_client_init] client initialized, xid = 0
-[2026-11-08 11:32:54] [I] [net] [network_init] network stack initialization complete
-[2026-11-08 11:32:54] [I] [dhcp] [jlos_dhcp_client_discover] DISC sent, xid = 59f3715
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all] === memory ===
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  roundtrip
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  kvheap_fallback
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  large_contig
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  small_slab
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  boundary
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all] === timek ===
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  realtime_ge_monotonic
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  ticks_non_decreasing
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  monotonic_increasing
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all] === hrtimer ===
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  ordering
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  periodic
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all]   PASS  lifecycle
-[2026-11-08 11:32:54] [I] [test] [jlos_test_run_all] === multitask ===
-[2026-11-08 11:32:57] [I] [test] [jlos_test_run_all]   PASS  sleep_until_cascade
-[2026-11-08 11:32:57] [I] [test] [jlos_test_run_all]   PASS  sleep_until_short
-u[2026-11-08 11:32:57] [I] [test] [jlos_test_run_all]   PASS  ring3_nanosleep
-ummap_test: pid=14
+[2026-12-05 12:43:36] [I] [rtc] [rtc_init] rtc: 1796445816 seconds since epoch
+[2026-12-05 12:43:36] [I] [lapic] [jlos_arch_lapic_init] lapic id = 2, base = 0xfee00000
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] AP 1 online
+[2026-12-05 12:43:36] [I] [smp] [jlos_hal_smp_boot_aps] AP 1 (apic 2) brought up
+[2026-12-05 12:43:36] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] ap 1 idle ready
+[2026-12-05 12:43:36] [I] [lapic] [jlos_arch_lapic_init] lapic id = 4, base = 0xfee00000
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] AP 2 online
+[2026-12-05 12:43:36] [I] [smp] [jlos_hal_smp_boot_aps] AP 2 (apic 4) brought up
+[2026-12-05 12:43:36] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] ap 2 idle ready
+[2026-12-05 12:43:36] [I] [lapic] [jlos_arch_lapic_init] lapic id = 6, base = 0xfee00000
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] AP 3 online
+[2026-12-05 12:43:36] [I] [smp] [jlos_hal_smp_boot_aps] AP 3 (apic 6) brought up
+[2026-12-05 12:43:36] [I] [clocke] [jlos_clock_event_select] selected = lapic_timer, rating = 400
+[2026-12-05 12:43:36] [D] [eth] [jlos_amd_am79c973_activate] BCR written with 0x102
+[2026-12-05 12:43:36] [I] [smp] [jlos_ap_main] ap 3 idle ready
+[2026-12-05 12:43:36] [D] [eth] [jlos_amd_am79c973_activate] CSR0 written with 0x04 (STOP)
+[2026-12-05 12:43:36] [I] [eth] [jlos_amd_am79c973_activate] STOP acknowledged
+[2026-12-05 12:43:36] [D] [eth] [jlos_amd_am79c973_activate] post-start CSR0=0x1f3 STRT=1 INEA=1 INTR=1 RXON=1 TXON=1 RINT=0 TINT=0 IDON=1
+[2026-12-05 12:43:36] [I] [eth] [jlos_amd_am79c973_activate] activation complete
+[2026-12-05 12:43:36] [I] [net] [network_init] initializing network stack (unconfigured)
+[2026-12-05 12:43:36] [I] [arp] [jlos_arp_init] initializing ARP protocol
+[2026-12-05 12:43:36] [I] [udp] [jlos_udp_provider_init] initialized
+[2026-12-05 12:43:36] [I] [dhcp] [jlos_dhcp_client_init] client initialized, xid = 0
+[2026-12-05 12:43:36] [I] [net] [network_init] network stack initialization complete
+[2026-12-05 12:43:36] [I] [dhcp] [jlos_dhcp_client_discover] DISC sent, xid = 59a64f9
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === memory ===
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  roundtrip
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  kvheap_fallback
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  large_contig
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  small_slab
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  boundary
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === timek ===
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  realtime_ge_monotonic
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  ticks_non_decreasing
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  monotonic_increasing
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === preempt ===
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  schedule_guard
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  spinlock_count
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  irq_depth
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  disable_enable
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === fd ===
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  table_put_dispatch
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  object_refcount
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === hrtimer ===
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  ordering
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  periodic
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  lifecycle
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all] === multitask ===
+--- stack trace ---
+jlos_test_fn_multitask_dump_stack + 0xd
+jlos_test_run_all + 0x9a
+jlos_do_initcalls + 0xea
+john_sunshine_main + 0xac
+kernel_entry64 + 0x48
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  dump_stack
+ufork_close: ALL PASSED
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  ring3_fork_close
+[2026-12-05 12:43:36] [I] [test] [jlos_test_run_all]   PASS  smp_steal_stress
+[2026-12-05 12:43:39] [I] [test] [jlos_test_run_all]   PASS  sleep_until_cascade
+[2026-12-05 12:43:39] [I] [test] [jlos_test_run_all]   PASS  sleep_until_short
+u[2026-12-05 12:43:40] [I] [test] [jlos_test_run_all]   PASS  ring3_nanosleep
+ummap_test: pid=24
 mmap_test: ALL PASSED
-[2026-11-08 11:32:57] [I] [test] [jlos_test_run_all]   PASS  ring3_mmap
-usignal_test: pid=15
+[2026-12-05 12:43:40] [I] [test] [jlos_test_run_all]   PASS  ring3_mmap
+usignal_test: pid=25
 signal_test: caught sig=15
 signal_test: ALL PASSED
-[2026-11-08 11:32:57] [I] [test] [jlos_test_run_all]   PASS  ring3_signal
-u[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, server_id = fe9fa8c0
-[2026-11-08 11:32:58] [I] [dhcp] [jlos_dhcp_handle_ack] BOUND: ip = 192.168.159.133, mask = 255.255.255.0, gw = 192.168.159.2, dns = 192.168.159.2
-[2026-11-08 11:32:58] [I] [test] [jlos_test_run_all]   PASS  ring3_socket
-ufile_test: pid=20 argc=1
+[2026-12-05 12:43:40] [I] [test] [jlos_test_run_all]   PASS  ring3_signal
+userver: accepted
+[client: send
+2server: recv data
+026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_handle_offer] OFFER received, yiaddr = 859fa8c0, server_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, server_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, server_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] [dhcp] [jlos_dhcp_client_request] REQ sent, offered_ip = 859fa8c0, sclient: recv echo
+erver_id = fe9fa8c0
+[2026-12-05 12:43:40] [I] server: recv eof
+[dhcp] [jlos_dhcp_handle_ack] BOUND: ip = 192.168.159.133, mask = 255.255.255.0, gw = 192.168.159.2, dns = 192.168.159.2
+[2026-12-05 12:43:40] [I] [test] [jlos_test_run_all]   PASS  ring3_socket
+ufile_test: pid=30 argc=1
 OK: elf magic 127 69 76 70
 OK: write/read match
 OK: lseek+read
 OK: unlink+reopen-fail
 OK: mmap/munmap anon
 file_test: ALL PASSED
-[2026-11-08 11:32:58] [I] [test] [jlos_test_run_all]   PASS  ring3_file
-uhello from user ELF. PID = 21, argc = 1, argv[0] = /hello.elf, curr time: 1794108778
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] --- task list ---
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [0] name = idle, pid = 0, status = running, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [1] name = kth_daemon, pid = 3, status = blocked, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [2] name = system, pid = 4, status = blocked, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [3] name = system, pid = 5, status = blocked, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [4] name = system, pid = 6, status = blocked, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [5] name = system, pid = 7, status = blocked, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [6] name = idle, pid = 8, status = running, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [7] name = idle, pid = 9, status = running, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [8] name = idle, pid = 10, status = running, task_type = kernel
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] [9] name = mt_ring3, pid = 21, status = running, task_type = user
-[2026-11-08 11:32:58] [I] [syscall] [syscall_get_tasks_info] ---
+[2026-12-05 12:43:40] [I] [test] [jlos_test_run_all]   PASS  ring3_file
+uhello from user ELF. PID = 31, argc = 1, argv[0] = /hello.elf, curr time: 1796445820
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] --- task list ---
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [0] name = idle, pid = 0, status = running, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [1] name = kth_daemon, pid = 3, status = blocked, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [2] name = system, pid = 4, status = blocked, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [3] name = system, pid = 5, status = blocked, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [4] name = system, pid = 6, status = blocked, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [5] name = system, pid = 7, status = blocked, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [6] name = idle, pid = 8, status = running, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [7] name = idle, pid = 9, status = running, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [8] name = idle, pid = 10, status = running, task_type = kernel
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] [9] name = mt_ring3, pid = 31, status = running, task_type = user
+[2026-12-05 12:43:40] [I] [syscall] [syscall_get_tasks_info] ---
 user ELF: wakeup -> exit
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  ring3_smoke
-ufork_test: pid=22
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  ring3_smoke
+ufork_test: pid=32
 fork_test: fork+wait OK
 fork_test: 10-child pressure OK
 fork_test: ALL PASSED
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  fork_pressure
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  schedule_alternation
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all] === pfa ===
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  pressure_and_accounting
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  owner_type
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  refcount
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  alloc_n
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  order_alloc
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all]   PASS  single_frame_roundtrip
-[2026-11-08 11:32:59] [I] [test] [jlos_test_run_all] === sync ===
-[2026-11-08 11:33:01] [I] [test] [jlos_test_run_all]   PASS  cond_wait_broadcast
-[2026-11-08 11:33:02] [I] [test] [jlos_test_run_all]   PASS  cond_wait_signal
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  semaphore_block_and_wake
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  mutex_recursive_reentry
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  mutex_lock_unlock
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  semaphore_count_down_up
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === paging ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  user_accessible
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  clone
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  change_flags
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  map_range
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  map_unmap
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === ata ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  write_read_roundtrip
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  read_mbr
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  identify
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === udp ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  server_listen
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === http ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  server_listen
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === timer_wheel ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  same_slot_multiple
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  empty_advance
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  del_prevents_expire
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  boundary_deltas
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  cascade_multi_level
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  cascade_vec2_to_vec1
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  init_all_slots
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === rbtree ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  random_insert_remove
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  find_le
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  remove
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  ordered_traversal
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all]   PASS  insert_and_find
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] === summary ===
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] suite             pass  fail total
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] memory               5     0     5
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] timek                3     0     3
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] hrtimer              3     0     3
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] multitask           10     0    10
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] pfa                  6     0     6
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] sync                 6     0     6
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] paging               5     0     5
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] ata                  3     0     3
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] udp                  1     0     1
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] http                 1     0     1
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] timer_wheel          7     0     7
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] rbtree               5     0     5
-[2026-11-08 11:33:03] [I] [test] [jlos_test_run_all] total               55     0    55
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  fork_pressure
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  schedule_alternation
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all] === pfa ===
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  pressure_and_accounting
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  owner_type
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  refcount
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  alloc_n
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  order_alloc
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all]   PASS  single_frame_roundtrip
+[2026-12-05 12:43:41] [I] [test] [jlos_test_run_all] === sync ===
+[2026-12-05 12:43:43] [I] [test] [jlos_test_run_all]   PASS  cond_wait_broadcast
+[2026-12-05 12:43:44] [I] [test] [jlos_test_run_all]   PASS  cond_wait_signal
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  semaphore_block_and_wake
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  mutex_recursive_reentry
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  mutex_lock_unlock
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  semaphore_count_down_up
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all] === paging ===
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  user_accessible
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  clone
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  change_flags
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  map_range
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  map_unmap
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all] === ata ===
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  write_read_roundtrip
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  read_mbr
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  identify
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all] === udp ===
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  server_listen
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all] === socket ===
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  create_destroy
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all]   PASS  refcount
+[2026-12-05 12:43:45] [I] [test] [jlos_test_run_all] === http ===
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  server_listen
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] === vfs ===
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  file_open_refcount
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] === timer_wheel ===
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  same_slot_multiple
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  empty_advance
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  del_prevents_expire
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  boundary_deltas
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  cascade_multi_level
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  cascade_vec2_to_vec1
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  init_all_slots
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] === rbtree ===
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  random_insert_remove
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  find_le
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  remove
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  ordered_traversal
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all]   PASS  insert_and_find
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] === summary ===
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] suite             pass  fail total
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] memory               5     0     5
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] timek                3     0     3
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] preempt              4     0     4
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] fd                   2     0     2
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] hrtimer              3     0     3
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] multitask           13     0    13
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] pfa                  6     0     6
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] sync                 6     0     6
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] paging               5     0     5
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] ata                  3     0     3
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] udp                  1     0     1
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] socket               2     0     2
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] http                 1     0     1
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] vfs                  1     0     1
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] timer_wheel          7     0     7
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] rbtree               5     0     5
+[2026-12-05 12:43:46] [I] [test] [jlos_test_run_all] total               67     0    67
 
 ARM64
 
@@ -306,137 +338,169 @@ ARM64
 [1970-01-01 08:00:00] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
 [1970-01-01 08:00:00] [I] [clocks] [clocksource_select] selected = arch_timer, rating = 350
 [1970-01-01 08:00:00] [D] [rootfs] [jlos_rootfs_init] rootfs mounted on partition 0, type 0xc
-[2026-11-08 11:33:56] [I] [rtc] [pl031_init] rtc: 1794108836 seconds since epoch
-[2026-11-08 11:33:56] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] AP 1 online
-[2026-11-08 11:33:56] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] ap 1 idle ready
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] AP 2 online
-[2026-11-08 11:33:56] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] AP 3 online
-[2026-11-08 11:33:56] [I] [smp] [jlos_hal_smp_boot_aps] 4 cpus booted
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] ap 2 idle ready
-[2026-11-08 11:33:56] [I] [smp] [jlos_ap_main] ap 3 idle ready
-[2026-11-08 11:33:56] [I] [net] [network_init] initializing network stack (unconfigured)
-[2026-11-08 11:33:56] [I] [arp] [jlos_arp_init] initializing ARP protocol
-[2026-11-08 11:33:56] [I] [udp] [jlos_udp_provider_init] initialized
-[2026-11-08 11:33:56] [I] [dhcp] [jlos_dhcp_client_init] client initialized, xid = 0
-[2026-11-08 11:33:56] [I] [net] [network_init] network stack initialization complete
-[2026-11-08 11:33:56] [I] [dhcp] [jlos_dhcp_client_discover] DISC sent, xid = 1471719
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all] === memory ===
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  roundtrip
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  kvheap_fallback
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  large_contig
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  small_slab
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  boundary
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all] === timek ===
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  realtime_ge_monotonic
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  ticks_non_decreasing
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  monotonic_increasing
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all] === hrtimer ===
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  ordering
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  periodic
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all]   PASS  lifecycle
-[2026-11-08 11:33:56] [I] [test] [jlos_test_run_all] === multitask ===
-[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  sleep_until_cascade
-[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  sleep_until_short
-u[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  ring3_nanosleep
-ummap_test: pid=14
+[2026-12-05 13:08:59] [I] [rtc] [pl031_init] rtc: 1796447339 seconds since epoch
+[2026-12-05 13:08:59] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] AP 1 online
+[2026-12-05 13:08:59] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] ap 1 idle ready
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] AP 2 online
+[2026-12-05 13:08:59] [I] [clocke] [jlos_clock_event_select] selected = arch_timer, rating = 400
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] ap 2 idle ready
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] AP 3 online
+[2026-12-05 13:08:59] [I] [smp] [jlos_hal_smp_boot_aps] 4 cpus booted
+[2026-12-05 13:08:59] [I] [smp] [jlos_ap_main] ap 3 idle ready
+[2026-12-05 13:08:59] [I] [net] [network_init] initializing network stack (unconfigured)
+[2026-12-05 13:08:59] [I] [arp] [jlos_arp_init] initializing ARP protocol
+[2026-12-05 13:08:59] [I] [udp] [jlos_udp_provider_init] initialized
+[2026-12-05 13:08:59] [I] [dhcp] [jlos_dhcp_client_init] client initialized, xid = 0
+[2026-12-05 13:08:59] [I] [net] [network_init] network stack initialization complete
+[2026-12-05 13:08:59] [I] [dhcp] [jlos_dhcp_client_discover] DISC sent, xid = 2346595
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === memory ===
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  roundtrip
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  kvheap_fallback
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  large_contig
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  small_slab
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  boundary
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === timek ===
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  realtime_ge_monotonic
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  ticks_non_decreasing
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  monotonic_increasing
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === preempt ===
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  schedule_guard
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  spinlock_count
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  irq_depth
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  disable_enable
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === fd ===
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  table_put_dispatch
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  object_refcount
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === hrtimer ===
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  ordering
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  periodic
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  lifecycle
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all] === multitask ===
+--- stack trace ---
+jlos_test_fn_multitask_dump_stack + 0xc
+jlos_test_run_all + 0xcc
+jlos_do_initcalls + 0x180
+john_sunshine_main + 0x94
+boot_halt
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  dump_stack
+ufork_close: ALL PASSED
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  ring3_fork_close
+[2026-12-05 13:08:59] [I] [test] [jlos_test_run_all]   PASS  smp_steal_stress
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  sleep_until_cascade
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  sleep_until_short
+u[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  ring3_nanosleep
+ummap_test: pid=24
 mmap_test: ALL PASSED
-[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  ring3_mmap
-usignal_test: pid=15
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  ring3_mmap
+usignal_test: pid=25
 signal_test: caught sig=15
 signal_test: ALL PASSED
-[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  ring3_signal
-u[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  ring3_socket
-ufile_test: pid=20 argc=1
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  ring3_signal
+userver: accepted
+client: send
+server: recv data
+client: recv echo
+server: recv eof
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  ring3_socket
+ufile_test: pid=30 argc=1
 OK: elf magic 127 69 76 70
 OK: write/read match
 OK: lseek+read
 OK: unlink+reopen-fail
 OK: mmap/munmap anon
 file_test: ALL PASSED
-[2026-11-08 11:33:59] [I] [test] [jlos_test_run_all]   PASS  ring3_file
-uhello from user ELF. PID = 21, argc = 1, argv[0] = /hello.elf, curr time: 1794108839
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] --- task list ---
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [0] name = idle, pid = 0, status = running, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [1] name = kth_daemon, pid = 3, status = blocked, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [2] name = system, pid = 4, status = blocked, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [3] name = system, pid = 5, status = blocked, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [4] name = system, pid = 6, status = blocked, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [5] name = system, pid = 7, status = blocked, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [6] name = idle, pid = 8, status = running, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [7] name = idle, pid = 9, status = running, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [8] name = idle, pid = 10, status = running, task_type = kernel
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] [9] name = mt_ring3, pid = 21, status = running, task_type = user
-[2026-11-08 11:33:59] [I] [syscall] [syscall_get_tasks_info] ---
+[2026-12-05 13:09:02] [I] [test] [jlos_test_run_all]   PASS  ring3_file
+uhello from user ELF. PID = 31, argc = 1, argv[0] = /hello.elf, curr time: 1796447342
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] --- task list ---
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [0] name = idle, pid = 0, status = running, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [1] name = kth_daemon, pid = 3, status = blocked, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [2] name = system, pid = 4, status = blocked, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [3] name = system, pid = 5, status = blocked, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [4] name = system, pid = 6, status = blocked, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [5] name = system, pid = 7, status = blocked, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [6] name = idle, pid = 8, status = running, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [7] name = idle, pid = 9, status = running, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [8] name = idle, pid = 10, status = running, task_type = kernel
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] [9] name = mt_ring3, pid = 31, status = running, task_type = user
+[2026-12-05 13:09:02] [I] [syscall] [syscall_get_tasks_info] ---
 user ELF: wakeup -> exit
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  ring3_smoke
-ufork_test: pid=22
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  ring3_smoke
+ufork_test: pid=32
 fork_test: fork+wait OK
 fork_test: 10-child pressure OK
 fork_test: ALL PASSED
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  fork_pressure
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  schedule_alternation
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all] === pfa ===
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  pressure_and_accounting
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  owner_type
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  refcount
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  alloc_n
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  order_alloc
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all]   PASS  single_frame_roundtrip
-[2026-11-08 11:34:00] [I] [test] [jlos_test_run_all] === sync ===
-[2026-11-08 11:34:02] [I] [test] [jlos_test_run_all]   PASS  cond_wait_broadcast
-[2026-11-08 11:34:03] [I] [test] [jlos_test_run_all]   PASS  cond_wait_signal
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  semaphore_block_and_wake
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  mutex_recursive_reentry
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  mutex_lock_unlock
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  semaphore_count_down_up
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === paging ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  user_accessible
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  clone
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  change_flags
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  map_range
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  map_unmap
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === ata ===
-[2026-11-08 11:34:04] [I] [t_ata] [jlos_test_fn_ata_write_read_roundtrip] skip: no ata device
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  write_read_roundtrip
-[2026-11-08 11:34:04] [I] [t_ata] [jlos_test_fn_ata_read_mbr] skip: no ata device
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  read_mbr
-[2026-11-08 11:34:04] [I] [t_ata] [jlos_test_fn_ata_identify] skip: no ata device
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  identify
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === udp ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  server_listen
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === http ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  server_listen
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === timer_wheel ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  same_slot_multiple
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  empty_advance
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  del_prevents_expire
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  boundary_deltas
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  cascade_multi_level
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  cascade_vec2_to_vec1
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  init_all_slots
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === rbtree ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  random_insert_remove
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  find_le
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  remove
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  ordered_traversal
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all]   PASS  insert_and_find
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] === summary ===
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] suite             pass  fail total
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] memory               5     0     5
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] timek                3     0     3
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] hrtimer              3     0     3
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] multitask           10     0    10
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] pfa                  6     0     6
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] sync                 6     0     6
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] paging               5     0     5
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] ata                  3     0     3
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] udp                  1     0     1
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] http                 1     0     1
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] timer_wheel          7     0     7
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] rbtree               5     0     5
-[2026-11-08 11:34:04] [I] [test] [jlos_test_run_all] total               55     0    55
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  fork_pressure
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  schedule_alternation
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all] === pfa ===
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  pressure_and_accounting
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  owner_type
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  refcount
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  alloc_n
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  order_alloc
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all]   PASS  single_frame_roundtrip
+[2026-12-05 13:09:03] [I] [test] [jlos_test_run_all] === sync ===
+[2026-12-05 13:09:05] [I] [test] [jlos_test_run_all]   PASS  cond_wait_broadcast
+[2026-12-05 13:09:06] [I] [test] [jlos_test_run_all]   PASS  cond_wait_signal
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  semaphore_block_and_wake
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  mutex_recursive_reentry
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  mutex_lock_unlock
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  semaphore_count_down_up
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === paging ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  user_accessible
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  clone
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  change_flags
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  map_range
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  map_unmap
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === ata ===
+[2026-12-05 13:09:07] [I] [t_ata] [jlos_test_fn_ata_write_read_roundtrip] skip: no ata device
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  write_read_roundtrip
+[2026-12-05 13:09:07] [I] [t_ata] [jlos_test_fn_ata_read_mbr] skip: no ata device
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  read_mbr
+[2026-12-05 13:09:07] [I] [t_ata] [jlos_test_fn_ata_identify] skip: no ata device
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  identify
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === udp ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  server_listen
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === socket ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  create_destroy
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  refcount
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === http ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  server_listen
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === vfs ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  file_open_refcount
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === timer_wheel ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  same_slot_multiple
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  empty_advance
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  del_prevents_expire
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  boundary_deltas
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  cascade_multi_level
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  cascade_vec2_to_vec1
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  init_all_slots
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === rbtree ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  random_insert_remove
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  find_le
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  remove
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  ordered_traversal
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all]   PASS  insert_and_find
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] === summary ===
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] suite             pass  fail total
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] memory               5     0     5
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] timek                3     0     3
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] preempt              4     0     4
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] fd                   2     0     2
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] hrtimer              3     0     3
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] multitask           13     0    13
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] pfa                  6     0     6
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] sync                 6     0     6
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] paging               5     0     5
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] ata                  3     0     3
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] udp                  1     0     1
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] socket               2     0     2
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] http                 1     0     1
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] vfs                  1     0     1
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] timer_wheel          7     0     7
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] rbtree               5     0     5
+[2026-12-05 13:09:07] [I] [test] [jlos_test_run_all] total               67     0    67
 
 ```

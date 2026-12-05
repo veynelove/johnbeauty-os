@@ -56,11 +56,6 @@ bool jlos_hal_is_task_in_use(jlos_task_t *task)
 [[noreturn]] void jlos_task_do_exit(void)
 {
     jlos_task_t *current_task = jlos_hal_current_task();
-    __asm__ __volatile__("cli");
-    if (current_task) {
-        JLOS_TASK_SET_ZOMBIE(current_task, 0);
-    }
-    __asm__ __volatile__("sti");
     jlos_process_exit(current_task, 0);
     for (;;) {
         jlos_hal_halt();

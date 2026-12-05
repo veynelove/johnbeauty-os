@@ -126,9 +126,7 @@ jlos_task_t *jlos_kthread_run(thread_fn tf, void *data, const char *name)
 
 void jlos_kthread_wakeup(jlos_task_t *task)
 {
-    if (task) {
-        jlos_task_manager_enqueue(g_task_manager_ptr, task);
-    }
+    jlos_task_wakeup(task);
 }
 
 int32_t jlos_kthread_stop(jlos_task_t *task)
@@ -188,7 +186,7 @@ static void jlos_kthread_daemon_init(void)
         return;
     }
     s_kthread_daemon = task;
-    jlos_task_manager_enqueue(g_task_manager_ptr, task);
+    jlos_task_status_switch(task, JLOS_TASK_READY, 0, 0);
     printk_info("kth_daemon init success\n");
 }
 

@@ -17,6 +17,7 @@ void jlos_hal_disable_interrupts(void);
 
 uint32_t jlos_hal_irq_save(void);
 void jlos_hal_irq_restore(uint32_t flags);
+bool jlos_hal_irqs_disabled(void);
 
 void jlos_hal_cpu_relax(void);
 

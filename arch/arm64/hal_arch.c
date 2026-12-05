@@ -63,6 +63,13 @@ void jlos_hal_irq_restore(uint32_t flags)
     __asm__ __volatile__("msr daif, %0" :: "r"(daif) : "memory");
 }
 
+bool jlos_hal_irqs_disabled(void)
+{
+    uintptr_t daif;
+    __asm__ __volatile__("mrs %0, daif" : "=r"(daif));
+    return (daif & (1UL << 7)) != 0;
+}
+
 void jlos_hal_cpu_relax(void)
 {
     __asm__ __volatile__("yield" ::: "memory");

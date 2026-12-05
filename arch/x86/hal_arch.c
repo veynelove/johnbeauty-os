@@ -142,6 +142,19 @@ void jlos_hal_irq_restore(uint32_t flags)
 #endif
 }
 
+bool jlos_hal_irqs_disabled(void)
+{
+#ifdef CONFIG_X86_64
+    uint64_t flags;
+    __asm__ __volatile__("pushfq\n\tpopq %0" : "=r"(flags) :: "memory");
+    return (flags & (1UL << 9)) == 0;
+#else
+    uint32_t flags;
+    __asm__ __volatile__("pushfl\n\tpopl %0" : "=r"(flags) :: "memory");
+    return (flags & (1UL << 9)) == 0;
+#endif
+}
+
 void jlos_hal_cpu_relax(void)
 {
     __asm__ __volatile__("pause" ::: "memory");

@@ -30,7 +30,7 @@ static jlos_task_t *sync_spawn(void (*fn)(void), const char *name)
         jlos_task_free(s_mgr, t);
         return nullptr;
     }
-    jlos_task_manager_enqueue(s_mgr, t);
+    jlos_task_status_switch(t, JLOS_TASK_READY, 0, 0);
     return t;
 }
 

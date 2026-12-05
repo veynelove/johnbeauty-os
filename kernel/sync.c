@@ -10,6 +10,7 @@
 #include <kernel/timek.h>
 #include <kernel/multitask.h>
 #include <kernel/exception_recover.h>
+#include <kernel/preempt.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "sync"
 #include <kernel/printk.h>
@@ -57,12 +58,8 @@ static void jlos_spin_debug_acquire(jlos_spinlock_t *lock, uint32_t irq_flag, ui
 }
 #endif
 
-void jlos_spin_lock(jlos_spinlock_t *lock)
+static void jlos_spin_acquire(jlos_spinlock_t *lock, uint32_t irq_flag)
 {
-    if (!lock) {
-        jlos_spinlock_null_warn();
-        return;
-    }
     uint16_t my_ticket = jlos_arch_spin_fetch_next(lock);
 #if KERNEL_CONFIG_DEBUG_SPINLOCK
     uint32_t spins = 0;
@@ -79,8 +76,29 @@ void jlos_spin_lock(jlos_spinlock_t *lock)
     }
     jlos_mb();
 #if KERNEL_CONFIG_DEBUG_SPINLOCK
-    jlos_spin_debug_acquire(lock, 0, (uintptr_t)__builtin_return_address(0));
+    jlos_spin_debug_acquire(lock, irq_flag, (uintptr_t)__builtin_return_address(0));
+#else
+    (void)irq_flag;
 #endif
+}
+
+static void jlos_spin_release(jlos_spinlock_t *lock)
+{
+    jlos_mb();
+#if KERNEL_CONFIG_DEBUG_SPINLOCK
+    lock->debug.owner_task = nullptr;
+#endif
+    jlos_arch_spin_store_owner(lock, lock->lock_word.tickets.owner + 1);
+}
+
+void jlos_spin_lock(jlos_spinlock_t *lock)
+{
+    if (!lock) {
+        jlos_spinlock_null_warn();
+        return;
+    }
+    jlos_preempt_disable();
+    jlos_spin_acquire(lock, 0);
 }
 
 void jlos_spin_unlock(jlos_spinlock_t *lock)
@@ -88,11 +106,8 @@ void jlos_spin_unlock(jlos_spinlock_t *lock)
     if (!lock) {
         return;
     }
-    jlos_mb();
-#if KERNEL_CONFIG_DEBUG_SPINLOCK
-    lock->debug.owner_task = nullptr;
-#endif
-    jlos_arch_spin_store_owner(lock, lock->lock_word.tickets.owner + 1);
+    jlos_spin_release(lock);
+    jlos_preempt_enable();
 }
 
 uint32_t jlos_spin_lock_irqsave(jlos_spinlock_t *lock)
@@ -103,10 +118,8 @@ uint32_t jlos_spin_lock_irqsave(jlos_spinlock_t *lock)
     }
     uint32_t flags;
     jlos_arch_spin_irq_save(&flags);
-    jlos_spin_lock(lock);
-#if KERNEL_CONFIG_DEBUG_SPINLOCK
-    jlos_spin_debug_acquire(lock, 1, (uintptr_t)__builtin_return_address(0));
-#endif
+    jlos_preempt_disable();
+    jlos_spin_acquire(lock, 1);
     return flags;
 }
 
@@ -115,8 +128,9 @@ void jlos_spin_unlock_irqrestore(jlos_spinlock_t *lock, uint32_t flags)
     if (!lock) {
         return;
     }
-    jlos_spin_unlock(lock);
+    jlos_spin_release(lock);
     jlos_arch_spin_irq_restore(flags);
+    jlos_preempt_enable();
 }
 
 #if KERNEL_CONFIG_DEBUG_SPINLOCK
@@ -161,6 +175,10 @@ void jlos_semaphore_init(jlos_semaphore_t *sem, int32_t init_count)
 
 void jlos_semaphore_wait(jlos_semaphore_t *sem)
 {
+    if (!jlos_can_sleep()) {
+        jlos_might_sleep("semaphore_wait");
+        return;
+    }
     jlos_task_t *current_task = jlos_hal_current_task();
     if (!current_task) {
         return;
@@ -173,7 +191,7 @@ void jlos_semaphore_wait(jlos_semaphore_t *sem)
     }
     wait_enqueue(&sem->wait_queue, current_task);
 
-    JLOS_TASK_SET_BLOCKED(current_task);
+    jlos_task_status_switch(current_task, JLOS_TASK_BLOCKED, 0, 0);
     jlos_spin_unlock_irqrestore(&sem->lock, flags);
     jlos_task_manager_schedule(g_task_manager_ptr);
 }
@@ -204,6 +222,10 @@ void jlos_mutex_init(jlos_mutex_t *mutex)
 
 void jlos_mutex_lock(jlos_mutex_t *mutex)
 {
+    if (!jlos_can_sleep()) {
+        jlos_might_sleep("mutex_lock");
+        return;
+    }
     jlos_task_t *current_task = jlos_hal_current_task();
     if (!current_task) {
         return;
@@ -223,7 +245,7 @@ void jlos_mutex_lock(jlos_mutex_t *mutex)
     }
     wait_enqueue(&mutex->wait_queue, current_task);
     
-    JLOS_TASK_SET_BLOCKED(current_task);
+    jlos_task_status_switch(current_task, JLOS_TASK_BLOCKED, 0, 0);
     jlos_spin_unlock_irqrestore(&mutex->lock, flags);
     jlos_task_manager_schedule(g_task_manager_ptr);
 }
@@ -261,6 +283,10 @@ void jlos_cond_init(jlos_cond_t *cond)
 
 void jlos_cond_wait(jlos_cond_t *cond, jlos_mutex_t *mutex)
 {
+    if (!jlos_can_sleep()) {
+        jlos_might_sleep("cond_wait");
+        return;
+    }
     jlos_task_t *current_task = jlos_hal_current_task();
     if (!current_task) {
         return;
@@ -268,7 +294,7 @@ void jlos_cond_wait(jlos_cond_t *cond, jlos_mutex_t *mutex)
     uint32_t flags = jlos_spin_lock_irqsave(&cond->lock);
     wait_enqueue(&cond->wait_queue, current_task);
 
-    JLOS_TASK_SET_BLOCKED(current_task);
+    jlos_task_status_switch(current_task, JLOS_TASK_BLOCKED, 0, 0);
     jlos_spin_unlock_irqrestore(&cond->lock, flags);
     jlos_mutex_unlock(mutex);
     jlos_task_manager_schedule(g_task_manager_ptr);

@@ -62,11 +62,6 @@ bool jlos_hal_is_task_in_use(jlos_task_t *task)
 [[noreturn]] void jlos_task_do_exit(void)
 {
     jlos_task_t *current_task = jlos_hal_current_task();
-    uint32_t flags = jlos_hal_irq_save();
-    if (current_task) {
-        JLOS_TASK_SET_ZOMBIE(current_task, 0);
-    }
-    jlos_hal_irq_restore(flags);
     jlos_process_exit(current_task, 0);
     for (;;) {
         jlos_hal_halt();

@@ -19,6 +19,7 @@
 #include <kernel/paging.h>
 #include <kernel/softirq.h>
 #include <kernel/kallsyms.h>
+#include <kernel/preempt.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "irq"
 #include <kernel/printk.h>
@@ -135,19 +136,22 @@ static void jlos_signal_deliver_check(jlos_arm64_pt_regs_t *frame)
 
 void jlos_arm64_irq_dispatch(jlos_arm64_pt_regs_t *frame)
 {
+    jlos_irq_enter();
     jlos_irq_manager_t *mgr = jlos_active_irq_manager;
     if (!mgr) {
         printk_err("irq with no active manager\n");
-        return;
+        goto out;
     }
     uint32_t intid = jlos_arch_gic_irq_ack();
     if (intid >= JLOS_ARCH_GIC_INTID_SPURIOUS) {
-        return;
+        goto out;
     }
     jlos_irq_manager_do_handle(mgr, intid, (uintptr_t)frame);
     jlos_arch_gic_irq_eoi(intid);
     jlos_signal_deliver_check(frame);
     jlos_softirq_run_pending();
+out:
+    jlos_irq_exit();
 }
 
 void jlos_arm64_sync_dispatch(jlos_arm64_pt_regs_t *frame)
@@ -163,12 +167,13 @@ void jlos_arm64_sync_dispatch(jlos_arm64_pt_regs_t *frame)
     }
     if (ec == JLOS_ARM64_ESR_EC_INSTR_ABORT_LEL || ec == JLOS_ARM64_ESR_EC_INSTR_ABORT_CEL ||
         ec == JLOS_ARM64_ESR_EC_DATA_ABORT_LEL || ec == JLOS_ARM64_ESR_EC_DATA_ABORT_CEL) {
-
+        jlos_irq_enter();
         jlos_irq_context_t context;
         jlos_irq_context_init(&context, (uintptr_t)frame);
         jlos_paging_page_fault_handler(&context);
         frame->pc = context.instruction_pointer;
         jlos_signal_deliver_check(frame);
+        jlos_irq_exit();
         return;
     }
     printk_err("sync exception: ec = 0x%x, esr = 0x%lx, far = 0x%lx\n",

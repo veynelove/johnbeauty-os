@@ -20,12 +20,6 @@
 #include <dsa/timer_wheel.h>
 #include <kernel/vma.h>
 
-#define JLOS_TASK_READY             0
-#define JLOS_TASK_RUNNING           1
-#define JLOS_TASK_BLOCKED           2
-#define JLOS_TASK_WAITING           4
-#define JLOS_TASK_ZOMBIE            5
-
 #define JLOS_CLONE_VM               0x1
 
 #define JLOS_TASK_STACK_SIZE        16384
@@ -51,17 +45,27 @@
 #define JLOS_TASK_USER_MMAP_BASE    0x40000000
 #define JLOS_TASK_USER_MMAP_LIMIT   0xBFF00000
 
-#define JLOS_KERN_WRITABLE_MIN   KERNEL_DIRECT_MAP_BASE
-#define JLOS_KERN_ADDR_OF(p)     ((uintptr_t)(p))
-#define JLOS_KERN_PTR_VALID(p,sz)  ( (JLOS_KERN_ADDR_OF(p) >= JLOS_KERN_WRITABLE_MIN) && \
-                                     (JLOS_KERN_ADDR_OF(p) + (sz) >  JLOS_KERN_ADDR_OF(p)) )
+#define JLOS_KERN_WRITABLE_MIN      KERNEL_DIRECT_MAP_BASE
+#define JLOS_KERN_ADDR_OF(p)        ((uintptr_t)(p))
+#define JLOS_KERN_PTR_VALID(p,sz)   ((JLOS_KERN_ADDR_OF(p) >= JLOS_KERN_WRITABLE_MIN) && (JLOS_KERN_ADDR_OF(p) + (sz) > JLOS_KERN_ADDR_OF(p)))
 
 #define JLOS_TASK_PID_HASH_SIZE     256
 
-#define JLOS_EXECVE_MAX_ARGS    256
-#define JLOS_EXECVE_MAX_STRLEN  256
+#define JLOS_EXECVE_MAX_ARGS        256
+#define JLOS_EXECVE_MAX_STRLEN      256
+
+#define JLOS_TASK_READ_CPU(t)       jlos_read_once(&(t)->cpu)
+#define JLOS_TASK_WRITE_CPU(t, c)   jlos_write_once(&(t)->cpu, (c))
 
 extern uint32_t _kernel_end;
+
+typedef enum {
+    JLOS_TASK_READY         = 0,
+    JLOS_TASK_RUNNING       = 1,
+    JLOS_TASK_BLOCKED       = 2,
+    JLOS_TASK_WAITING       = 4,
+    JLOS_TASK_ZOMBIE        = 5,
+} jlos_task_status;
 
 typedef enum {
     TASK_EXIT_DEFAULT       = 0,
@@ -85,8 +89,8 @@ typedef enum {
 
 typedef struct {
     jlos_task_fd_type_t type;
-    void *obj;
-    uint8_t flags;
+    void                *obj;
+    uint8_t             flags;
 } jlos_task_fd_t;
 
 typedef struct jlos_paging_context jlos_paging_context_t;
@@ -127,16 +131,19 @@ typedef struct jlos_task {
     uint32_t                cpu;
     volatile bool           on_cpu;
     volatile bool           on_rq;
+    uint32_t                preempt_count;
+    uint32_t                irq_depth;
+    bool                    in_schedule;
     void                    *kthread;
 } __attribute__((aligned(JLOS_ARCH_EXT_STATE_ALIGN))) jlos_task_t;
 
 typedef struct {
-    jlos_spinlock_t     lock;
+    jlos_spinlock_t         lock;
     struct {
     jlos_list_head_t head;
     uint32_t count;
-    }                   queue[JLOS_TASK_MLFQ_LEVELS];
-    uint32_t            nonempty;
+    }                       queue[JLOS_TASK_MLFQ_LEVELS];
+    uint32_t                nonempty;
 } jlos_task_runqueue_t;
 
 typedef struct {
@@ -165,17 +172,7 @@ jlos_task_fd_t *jlos_task_fd_get(jlos_task_t *task, int32_t fd);
 void jlos_task_fd_free(jlos_task_t *task, int32_t fd);
 void jlos_task_fd_table_put(jlos_task_t *task);
 
-void jlos_task_set_ready(jlos_task_t *t);
-void jlos_task_set_running(jlos_task_t *t);
-void jlos_task_set_blocked(jlos_task_t *t);
-void jlos_task_set_zombie(jlos_task_t *t, uint32_t exit_code);
-void jlos_task_set_waiting(jlos_task_t *t, uint32_t pid);
-
-#define JLOS_TASK_SET_READY     jlos_task_set_ready
-#define JLOS_TASK_SET_RUNNING   jlos_task_set_running
-#define JLOS_TASK_SET_BLOCKED   jlos_task_set_blocked
-#define JLOS_TASK_SET_ZOMBIE    jlos_task_set_zombie
-#define JLOS_TASK_SET_WAITING   jlos_task_set_waiting
+void jlos_task_status_switch(jlos_task_t *t, jlos_task_status to, uint32_t wait_pid, uint32_t zombie_exit_code);
 
 int32_t jlos_signal_send(jlos_task_t *t, uint32_t sig);
 void jlos_signal_check_deliver(jlos_task_t *t, jlos_cpu_state_t *tf);
@@ -188,7 +185,6 @@ void jlos_task_sleep_hrtimer(jlos_task_manager_t *self, uint64_t ns);
 void jlos_task_manager_init();
 void jlos_task_manager_destroy(jlos_task_manager_t* self);
 bool jlos_task_manager_add_task(jlos_task_manager_t* self, jlos_task_t *task);
-void jlos_task_manager_enqueue(jlos_task_manager_t *self, jlos_task_t *task);
 void jlos_task_manager_schedule(jlos_task_manager_t* self);
 jlos_task_t *jlos_task_manager_find_pid(jlos_task_manager_t *self, uint32_t pid);
 jlos_task_t *jlos_task_manager_curr_task_on_tick(jlos_task_manager_t *self);
@@ -197,7 +193,6 @@ void jlos_task_manager_tick_and_schedule(jlos_task_manager_t *self);
 jlos_task_t *jlos_process_fork(jlos_task_manager_t *self, jlos_task_t *parent, const jlos_cpu_state_t *parent_trapframe);
 jlos_task_t *jlos_process_clone(jlos_task_manager_t *self,
     jlos_task_t *parent, const jlos_cpu_state_t *parent_trapframe, uint32_t clone_flags, uint32_t child_stack);
-int jlos_process_exec(jlos_task_t *task, void (*entrypoint)(void));
 [[noreturn]] void jlos_process_exit(jlos_task_t *task, uint32_t exit_code);
 
 bool jlos_need_resched(void);

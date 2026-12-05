@@ -24,6 +24,7 @@
 #include <kernel/multitask.h>
 #include <kernel/softirq.h>
 #include <kernel/kallsyms.h>
+#include <kernel/preempt.h>
 
 #define JLOS_KERNEL_LOG_SUBSYS "irq"
 #include <kernel/printk.h>
@@ -269,11 +270,18 @@ void jlos_irq_manager_deactivate(jlos_irq_manager_t* self)
 
 uintptr_t jlos_irq_manager_handle(uint32_t interrupt, uintptr_t esp)
 {
+    bool is_syscall = (interrupt == 0x80);
+    if (!is_syscall) {
+        jlos_irq_enter();
+    }
     uintptr_t ret = esp;
     if (jlos_active_irq_manager) {
         ret = jlos_irq_manager_do_handle(jlos_active_irq_manager, interrupt, esp);
     }
     jlos_softirq_run_pending();
+    if (!is_syscall) {
+        jlos_irq_exit();
+    }
     return ret;
 }
 

@@ -9,7 +9,8 @@
 #include <common/types.h>
 
 #define JLOS_ATOMIC_INIT(i)     {(i)}
-
+#define jlos_read_once(p) __atomic_load_n((p), __ATOMIC_RELAXED)
+#define jlos_write_once(p, v) __atomic_store_n((p), (v), __ATOMIC_RELAXED)
 
 typedef struct {
     volatile int counter;
@@ -42,6 +43,5 @@ static inline int jlos_atomic_add_unless(jlos_atomic_t *v, int add, int unless)
         if (jlos_atomic_cmpxchg(v, &old, old + add)) return old;
     }
 }
-
 
 #endif
