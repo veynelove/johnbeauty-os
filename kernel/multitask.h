@@ -94,47 +94,53 @@ typedef struct {
 } jlos_task_fd_t;
 
 typedef struct jlos_paging_context jlos_paging_context_t;
+struct jlos_task;
+struct jlos_wait_queue;
+typedef void (*jlos_wait_cancel_fn)(struct jlos_task *task, void *ctx);
 
 typedef struct jlos_task {
-    volatile uint32_t       status;
-    char                    name[JLOS_TASK_NAME_SIZE];
-    uint8_t                 *stack;
-    uint32_t                stack_size;
-    uint8_t                 *user_stack;
-    uint32_t                user_stack_size;
-    jlos_cpu_state_t        cpustate;
-    jlos_arch_sp_t          sp;
-    uint32_t                pid;
-    uint32_t                parent_pid;
-    jlos_task_exit_code     exit_code;
-    bool                    is_user_process;
-    jlos_mm_t               *mm;
-    bool                    sleeping;
-    bool                    yield;
-    int32_t                 errno;
-    uint32_t                waiting_pid;
-    uint32_t                priority;
-    uint32_t                remain_slice;
-    uint32_t                default_slice;
-    uint32_t                last_ready_tick;
-    jlos_task_fd_t          *fds;
-    jlos_list_head_t        wait_node;
-    jlos_hash_node_t        pid_hash_node;
-    jlos_timer_wheel_node_t sleep_node;
-    jlos_list_head_t        zombie_node;
-    jlos_list_head_t        rq_node;
-    int32_t                 slot_idx;
-    jlos_arch_ext_state_t   ext_state;
-    jlos_cpu_state_t        *syscall_tf;
-    uint32_t                signal_pending;
-    uintptr_t               signal_handlers[JLOS_SIGNAL_NUM];
-    uint32_t                cpu;
-    volatile bool           on_cpu;
-    volatile bool           on_rq;
-    uint32_t                preempt_count;
-    uint32_t                irq_depth;
-    bool                    in_schedule;
-    void                    *kthread;
+    volatile uint32_t           status;
+    char                        name[JLOS_TASK_NAME_SIZE];
+    uint8_t                     *stack;
+    uint32_t                    stack_size;
+    uint8_t                     *user_stack;
+    uint32_t                    user_stack_size;
+    jlos_cpu_state_t            cpustate;
+    jlos_arch_sp_t              sp;
+    uint32_t                    pid;
+    uint32_t                    parent_pid;
+    jlos_task_exit_code         exit_code;
+    bool                        is_user_process;
+    jlos_mm_t                   *mm;
+    bool                        sleeping;
+    bool                        yield;
+    int32_t                     errno;
+    uint32_t                    waiting_pid;
+    uint32_t                    priority;
+    uint32_t                    remain_slice;
+    uint32_t                    default_slice;
+    uint32_t                    last_ready_tick;
+    jlos_task_fd_t              *fds;
+    jlos_list_head_t            wait_node;
+    struct jlos_wait_queue      *wait_queue;
+    jlos_wait_cancel_fn         wait_cancel;
+    void                        *wait_ctx;
+    jlos_hash_node_t            pid_hash_node;
+    jlos_timer_wheel_node_t     sleep_node;
+    jlos_list_head_t            zombie_node;
+    jlos_list_head_t            rq_node;
+    int32_t                     slot_idx;
+    jlos_arch_ext_state_t       ext_state;
+    jlos_cpu_state_t            *syscall_tf;
+    uint32_t                    signal_pending;
+    uintptr_t                   signal_handlers[JLOS_SIGNAL_NUM];
+    uint32_t                    cpu;
+    volatile bool               on_cpu;
+    volatile bool               on_rq;
+    uint32_t                    preempt_count;
+    uint32_t                    irq_depth;
+    bool                        in_schedule;
+    void                        *kthread;
 } __attribute__((aligned(JLOS_ARCH_EXT_STATE_ALIGN))) jlos_task_t;
 
 typedef struct {
@@ -157,6 +163,11 @@ typedef struct {
     jlos_task_runqueue_t    rq[JLOS_MAX_CPUS];
     jlos_task_t             *idle_task[JLOS_MAX_CPUS];
 } jlos_task_manager_t;
+
+typedef struct jlos_wait_queue {
+    jlos_spinlock_t     lock;
+    jlos_list_head_t    head;
+} jlos_wait_queue_t;
 
 extern jlos_task_manager_t *g_task_manager_ptr;
 
@@ -205,5 +216,10 @@ void jlos_sched_finish_switch(void);
 
 int jlos_process_exec_elf(jlos_task_t *task, const char *path, int argc, char *const argv[], char *const envp[]);
 void jlos_arch_exec_return(jlos_paging_context_t *pc, uintptr_t entry, uintptr_t stack_top);
+
+void jlos_wait_queue_init(jlos_wait_queue_t *queue);
+void jlos_wait_cancel_task(jlos_task_t *task);
+void jlos_wait_prepare_locked(jlos_wait_queue_t *queue, jlos_task_t *task, jlos_wait_cancel_fn cancel, void *ctx);
+jlos_task_t *jlos_wait_dequeue_locked(jlos_wait_queue_t *queue);
 
 #endif

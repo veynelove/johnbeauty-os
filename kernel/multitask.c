@@ -236,6 +236,26 @@ void jlos_task_status_switch(jlos_task_t *t, jlos_task_status to, uint32_t wait_
     }
 }
 
+static void task_reset_run_state(jlos_task_t *t)
+{
+    t->pid_hash_node.next = nullptr;
+    t->pid_hash_node.pprev = nullptr;
+    jlos_list_init(&t->wait_node);
+    jlos_write_once(&t->wait_queue, nullptr);
+    t->wait_cancel = nullptr;
+    t->wait_ctx = nullptr;
+    jlos_list_init(&t->zombie_node);
+    jlos_list_init(&t->rq_node);
+    jlos_list_init(&t->sleep_node.node);
+    t->sleep_node.expires = 0;
+    t->slot_idx = -1;
+    t->on_cpu = false;
+    t->on_rq = false;
+    t->preempt_count = 0;
+    t->irq_depth = 0;
+    t->in_schedule = false;
+}
+
 void jlos_task_init_1(jlos_task_t *self, const char *name)
 {
     if (name) {
@@ -261,20 +281,8 @@ void jlos_task_init_1(jlos_task_t *self, const char *name)
     self->priority = 0;
     self->default_slice = (2 << self->priority);
     self->remain_slice = self->default_slice;
-    self->pid_hash_node.next = nullptr;
-    self->pid_hash_node.pprev = nullptr;
-    jlos_list_init(&self->wait_node);
-    jlos_list_init(&self->zombie_node);
-    jlos_list_init(&self->rq_node);
-    jlos_list_init(&self->sleep_node.node);
-    self->sleep_node.expires = 0;
-    self->slot_idx = -1;
+    task_reset_run_state(self);
     self->cpu = jlos_hal_get_cpu_id();
-    self->on_cpu = false;
-    self->on_rq = false;
-    self->preempt_count = 0;
-    self->irq_depth = 0;
-    self->in_schedule = false;
     self->kthread = nullptr;
     jlos_arch_task_ext_init(self);
 }
@@ -429,7 +437,13 @@ static void task_free_locked(jlos_task_manager_t *self, jlos_task_t *task)
         jlos_hal_set_current_task(nullptr);        
     }
     task->slot_idx = -1;
+    if (!jlos_list_empty(&task->wait_node) || jlos_read_once(&task->wait_queue)) {
+        printk_err("free: pid = %u still linked on wait queue\n", task->pid);
+    }
     jlos_list_del_init(&task->wait_node);
+    task->wait_queue = nullptr;
+    task->wait_cancel = nullptr;
+    task->wait_ctx = nullptr;
     jlos_list_del_init(&task->zombie_node);
     jlos_list_del_init(&task->rq_node);
     jlos_timer_wheel_del(&task->sleep_node);
@@ -904,11 +918,6 @@ static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task
     }
     *child = *parent;
     child->status = JLOS_TASK_BLOCKED;
-    child->on_cpu = false;
-    child->on_rq = false;
-    child->preempt_count = 0;
-    child->irq_depth = 0;
-    child->in_schedule = false;
     jlos_arch_task_ext_init(child);
     child->stack = (uint8_t *)jlos_kalloc(JLOS_TASK_STACK_SIZE);
     child->stack_size = JLOS_TASK_STACK_SIZE;
@@ -930,13 +939,8 @@ static jlos_task_t *jlos_process_fork_inner(jlos_task_manager_t *self, jlos_task
     child->signal_pending = 0;
     child->exit_code = TASK_EXIT_DEFAULT;
     child->remain_slice = parent->default_slice;
-    child->pid_hash_node.next = nullptr;
-    child->pid_hash_node.pprev = nullptr;
-    child->slot_idx = -1;
-    jlos_list_init(&child->wait_node);
-    jlos_list_init(&child->rq_node);
-    jlos_list_init(&child->zombie_node);
-    jlos_list_init(&child->sleep_node.node);
+    child->kthread = nullptr;
+    task_reset_run_state(child);
 
     if (parent->fds) {
         child->fds = (jlos_task_fd_t *)jlos_memory_slab_cache_alloc(s_task_fds_cache);
@@ -1043,6 +1047,7 @@ static void wake_waiter_locked(jlos_task_manager_t *self, uint32_t exited_pid)
         goto halt;
     }
     jlos_task_fd_table_put(task);
+    jlos_wait_cancel_task(task);
 
     uint32_t exit_flags = jlos_hal_irq_save();
     jlos_task_status_switch(task, JLOS_TASK_ZOMBIE, 0, exit_code);
@@ -1291,6 +1296,7 @@ void jlos_task_wakeup(jlos_task_t *task)
     if (task->status == JLOS_TASK_RUNNING || task->status == JLOS_TASK_ZOMBIE) {
         return;
     }
+    jlos_wait_cancel_task(task);
     jlos_task_status_switch(task, JLOS_TASK_READY, 0, 0);
 }
 
@@ -1505,6 +1511,77 @@ void jlos_sched_finish_switch(void)
     jlos_hal_set_prev_task(nullptr);
     if (need_resched) {
         jlos_sched_set_need_resched_on(cpu);
+    }
+}
+
+void jlos_wait_queue_init(jlos_wait_queue_t *queue)
+{
+    if (!queue) {
+        return;
+    }
+    jlos_spinlock_init(&queue->lock);
+    jlos_list_init(&queue->head);
+}
+
+void jlos_wait_prepare_locked(jlos_wait_queue_t *queue, jlos_task_t *task, jlos_wait_cancel_fn cancel, void *ctx)
+{
+    jlos_list_add_tail(&task->wait_node, &queue->head);
+    jlos_write_once(&task->wait_queue, queue);
+    task->wait_cancel = cancel;
+    task->wait_ctx = ctx;
+}
+
+static void jlos_wait_clear_locked(jlos_task_t *task)
+{
+    jlos_write_once(&task->wait_queue, nullptr);
+    task->wait_cancel = nullptr;
+    task->wait_ctx = nullptr;
+}
+
+jlos_task_t *jlos_wait_dequeue_locked(jlos_wait_queue_t *queue)
+{
+    if (jlos_list_empty(&queue->head)) {
+        return nullptr;
+    }
+    jlos_task_t *task = container_of(queue->head.next, jlos_task_t, wait_node);
+    jlos_list_del_init(&task->wait_node);
+    if (jlos_read_once(&task->wait_queue) == queue) {
+        jlos_wait_clear_locked(task);
+    }
+    return task;
+}
+
+static void jlos_wait_cancel_locked(jlos_wait_queue_t *queue, jlos_task_t *task)
+{
+    if (!jlos_list_empty(&task->wait_node)) {
+        jlos_list_del_init(&task->wait_node);
+    }
+    if (task->wait_cancel) {
+        task->wait_cancel(task, task->wait_ctx);
+    }
+    if (jlos_read_once(&task->wait_queue) == queue) {
+        jlos_wait_clear_locked(task);
+    }
+}
+
+void jlos_wait_cancel_task(jlos_task_t *task)
+{
+    if (!task) {
+        return;
+    }
+    for (;;) {
+        jlos_wait_queue_t *queue = jlos_read_once(&task->wait_queue);
+        if (!queue) {
+            return;
+        }
+        uint32_t flags = jlos_spin_lock_irqsave(&queue->lock);
+        if (jlos_read_once(&task->wait_queue) != queue) {
+            jlos_spin_unlock_irqrestore(&queue->lock, flags);
+            continue;
+        }
+        jlos_wait_cancel_locked(queue, task);
+        jlos_spin_unlock_irqrestore(&queue->lock, flags);
+        return;
     }
 }
 

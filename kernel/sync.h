@@ -12,21 +12,18 @@
 
 typedef struct {
     volatile int32_t    resource_count;
-    jlos_list_head_t    wait_queue;
-    jlos_spinlock_t     lock;
+    jlos_wait_queue_t   waiters;
 } jlos_semaphore_t;
 
 typedef struct {
     volatile uint32_t   locked;
     jlos_task_t         *owner;
     uint32_t            recursion;
-    jlos_list_head_t    wait_queue;
-    jlos_spinlock_t     lock;
+    jlos_wait_queue_t   waiters;
 } jlos_mutex_t;
 
 typedef struct {
-    jlos_list_head_t    wait_queue;
-    jlos_spinlock_t     lock;
+    jlos_wait_queue_t   waiters;
 } jlos_cond_t;
 
 void jlos_semaphore_init(jlos_semaphore_t *sem, int32_t init_count);

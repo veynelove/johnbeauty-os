@@ -183,3 +183,43 @@ JLOS_TEST(sync, cond_wait_broadcast)
     JLOS_TEST_EQ(g_cond_bcast_count, 3);
     sync_reap_zombies();
 }
+
+static volatile int g_sem_cancel_done;
+static volatile int32_t g_sem_cancel_count;
+static jlos_semaphore_t g_sem_cancel;
+static jlos_task_t *g_sem_cancel_task;
+
+static void sem_cancel_helper(void)
+{
+    jlos_semaphore_wait(&g_sem_cancel);
+    g_sem_cancel_count = g_sem_cancel.resource_count;
+    g_sem_cancel_done = 1;
+    sync_task_exit();
+}
+
+JLOS_TEST(sync, wait_cancel_on_wakeup)
+{
+    s_mgr = g_task_manager_ptr;
+    jlos_semaphore_init(&g_sem_cancel, 0);
+    g_sem_cancel_done = 0;
+    g_sem_cancel_count = -1;
+    g_sem_cancel_task = sync_spawn(sem_cancel_helper, "sync_cancel");
+    JLOS_ASSERT_NOT_NULL(g_sem_cancel_task);
+
+    uint32_t t0 = jlos_timek_get_ticks();
+    while (jlos_timek_get_ticks() - t0 < 100) {
+        for (volatile int k = 0; k < 1000; k++);
+    }
+    JLOS_TEST_TRUE(jlos_read_once(&g_sem_cancel_task->wait_queue) != nullptr);
+
+    jlos_task_wakeup(g_sem_cancel_task);
+
+    t0 = jlos_timek_get_ticks();
+    while (!g_sem_cancel_done && jlos_timek_get_ticks() - t0 < 500) {
+        for (volatile int k = 0; k < 1000; k++);
+    }
+    JLOS_TEST_TRUE(g_sem_cancel_done);
+    JLOS_TEST_EQ(g_sem_cancel_count, 0);                 /* -1 被回滚到 0 */
+    JLOS_TEST_TRUE(jlos_list_empty(&g_sem_cancel.waiters.head));
+    sync_reap_zombies();
+}
