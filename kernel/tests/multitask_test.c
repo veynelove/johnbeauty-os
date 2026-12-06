@@ -449,3 +449,25 @@ JLOS_TEST(multitask, dump_stack)
     jlos_dump_stack();
     JLOS_TEST_TRUE(1);
 }
+
+static void reap_batch_entry(void)
+{
+    kernel_task_exit();
+}
+
+JLOS_TEST(multitask, reap_batch_returns_to_baseline)
+{
+    s_mgr = g_task_manager_ptr;
+    uint32_t base = s_mgr->num_tasks;
+
+    for (int i = 0; i < 8; i++) {
+        JLOS_ASSERT_NOT_NULL(spawn_kernel_task(reap_batch_entry, "mt_reap_batch"));
+    }
+
+    uint32_t t0 = jlos_timek_get_ticks();
+    while (s_mgr->num_tasks > base && jlos_timek_get_ticks() - t0 < 500) {
+        jlos_task_reap_all_zombies(s_mgr);
+        for (volatile int k = 0; k < 1000; k++);
+    }
+    JLOS_TEST_EQ(s_mgr->num_tasks, base);
+}

@@ -81,6 +81,7 @@ static uint32_t task_rq_lock(jlos_task_manager_t *self, jlos_task_t *t, uint32_t
         uint32_t ncpu = jlos_hal_num_cpus();
         if (cpu >= ncpu) {
             cpu = 0;
+            JLOS_TASK_WRITE_CPU(t, cpu);
         }
         uint32_t flags = jlos_spin_lock_irqsave(&self->rq[cpu].lock);
         if (JLOS_TASK_READ_CPU(t) == cpu) {
@@ -400,17 +401,39 @@ static void jlos_task_unmap_user_stack(jlos_task_t *task)
     task->user_stack = nullptr;
 }
 
-static void task_free_locked(jlos_task_manager_t *self, jlos_task_t *task)
+static bool task_unlink_locked(jlos_task_manager_t *self, jlos_task_t *task)
 {
     if (!self || !task) {
-        return;
+        return false;
     }
     if (jlos_hal_is_task_in_use(task)) {
-        return;
+        return false;
     }
     jlos_hash_chain_remove(&self->pid_hash, &task->pid_hash_node);
+    jlos_timer_wheel_del(&task->sleep_node);
+    if (!jlos_list_empty(&task->zombie_node)) {
+        jlos_list_del_init(&task->zombie_node);
+    }
+    int32_t idx = task->slot_idx;
+    if (idx >= 0 && (uint32_t)idx < self->num_tasks && self->tasks[idx] == task) {
+        self->tasks[idx] = self->tasks[self->num_tasks - 1];
+        if (self->tasks[idx]) {
+            self->tasks[idx]->slot_idx = idx;
+        }
+        self->tasks[self->num_tasks - 1] = nullptr;
+        self->num_tasks--;
+    }
+    task->slot_idx = -1;
+    return true;
+}
+
+static void task_destroy(jlos_task_t *task)
+{
+    if (!task) {
+        return;
+    }
     jlos_arch_task_ext_destroy(task);
-    if (task->stack && task->pid != 0) {
+    if (task->stack && task->pid) {
         jlos_kfree(task->stack);
         task->stack = nullptr;
     }
@@ -424,19 +447,9 @@ static void task_free_locked(jlos_task_manager_t *self, jlos_task_t *task)
         jlos_kfree(task->fds);
         task->fds = nullptr;
     }
-    int32_t idx = task->slot_idx;
-    if (idx >= 0 && (uint32_t)idx < self->num_tasks && self->tasks[idx] == task) {
-        self->tasks[idx] = self->tasks[self->num_tasks - 1];
-        if (self->tasks[idx]) {
-            self->tasks[idx]->slot_idx = idx;
-        }
-        self->tasks[self->num_tasks - 1] = nullptr;
-        self->num_tasks--;
-    }
     if (jlos_hal_current_task() == task) {
-        jlos_hal_set_current_task(nullptr);        
+        jlos_hal_set_current_task(nullptr);
     }
-    task->slot_idx = -1;
     if (!jlos_list_empty(&task->wait_node) || jlos_read_once(&task->wait_queue)) {
         printk_err("free: pid = %u still linked on wait queue\n", task->pid);
     }
@@ -444,10 +457,7 @@ static void task_free_locked(jlos_task_manager_t *self, jlos_task_t *task)
     task->wait_queue = nullptr;
     task->wait_cancel = nullptr;
     task->wait_ctx = nullptr;
-    jlos_list_del_init(&task->zombie_node);
     jlos_list_del_init(&task->rq_node);
-    jlos_timer_wheel_del(&task->sleep_node);
-
     jlos_kthread_release(task);
     jlos_kfree(task);
 }
@@ -458,8 +468,11 @@ void jlos_task_free(jlos_task_manager_t *self, jlos_task_t *task)
         return;
     }
     uint32_t flags = jlos_spin_lock_irqsave(&self->manager_lock);
-    task_free_locked(self, task);
+    bool ok = task_unlink_locked(self, task);
     jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+    if (ok) {
+        task_destroy(task);
+    }
 }
 
 static jlos_task_t *find_pid_locked(jlos_task_manager_t *self, uint32_t pid)
@@ -484,8 +497,14 @@ int32_t jlos_task_reap_child(jlos_task_manager_t *self, uint32_t pid, jlos_task_
         *exit_code_out = target->exit_code;
     }
 
-    task_free_locked(self, target);
+    bool ok = task_unlink_locked(self, target);
+    if (!ok && jlos_list_empty(&target->zombie_node)) {
+        jlos_list_add(&target->zombie_node, &self->zombie_head);
+    }
     jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+    if (ok) {
+        task_destroy(target);
+    }
     return (int32_t)reaped_pid;
 }
 
@@ -494,10 +513,9 @@ void jlos_task_reap_all_zombies(jlos_task_manager_t *self)
     if (!self) {
         return;
     }
-    uint32_t flags = jlos_spin_lock_irqsave(&self->manager_lock);
-    bool found = true;
-    while (found) {
-        found = false;
+    for (;;) {
+        jlos_task_t *victim = nullptr;
+        uint32_t flags = jlos_spin_lock_irqsave(&self->manager_lock);
         for (uint32_t i = 1; i < self->num_tasks; i++) {
             jlos_task_t *t = self->tasks[i];
             if (!t) {
@@ -510,26 +528,27 @@ void jlos_task_reap_all_zombies(jlos_task_manager_t *self)
                     break;
                 }
             }
-            if (is_idle) {
+            if (is_idle || t->status != JLOS_TASK_ZOMBIE) {
                 continue;
             }
-            if (t->status == JLOS_TASK_ZOMBIE) {
-                if (jlos_hal_is_task_in_use(t)) {
-                    continue;
-                }
-                if (t->kthread && !jlos_kthread_can_release(t)) {
-                    continue;
-                }
-                if (!jlos_list_empty(&t->zombie_node)) {
-                    jlos_list_del_init(&t->zombie_node);
-                }
-                task_free_locked(self, t);
-                found = true;
-                break;
+            if (t->kthread && !jlos_kthread_can_release(t)) {
+                continue;
             }
+            if (!task_unlink_locked(self, t)) {
+                if (jlos_list_empty(&t->zombie_node)) {
+                    jlos_list_add(&t->zombie_node, &self->zombie_head);
+                }
+                continue;
+            }
+            victim = t;
+            break;
         }
+        jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+        if (!victim) {
+            break;
+        }
+        task_destroy(victim);
     }
-    jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
 }
 
 int32_t jlos_task_wait_or_reap(jlos_task_manager_t *self, uint32_t pid, jlos_task_t *parent, int32_t *exit_code_out)
@@ -549,8 +568,14 @@ int32_t jlos_task_wait_or_reap(jlos_task_manager_t *self, uint32_t pid, jlos_tas
         if (exit_code_out) {
             *exit_code_out = target->exit_code;
         }
-        task_free_locked(self, target);
+        bool ok = task_unlink_locked(self, target);
+        if (!ok && jlos_list_empty(&target->zombie_node)) {
+            jlos_list_add(&target->zombie_node, &self->zombie_head);
+        }
         jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+        if (ok) {
+            task_destroy(target);
+        }
         return (int32_t)reaped_pid;
     }
     jlos_task_status_switch(parent, JLOS_TASK_WAITING, pid, 0);
@@ -699,16 +724,31 @@ halt:
 
 void jlos_task_manager_destroy(jlos_task_manager_t* self)
 {
-    uint32_t flags = jlos_spin_lock_irqsave(&self->manager_lock);
-    while (self->num_tasks) {
-        task_free_locked(self, self->tasks[self->num_tasks - 1]);
+    if (!self) {
+        return;
     }
-    jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+    for (;;) {
+        uint32_t flags = jlos_spin_lock_irqsave(&self->manager_lock);
+        if (self->num_tasks == 0) {
+            jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+            break;
+        }
+        jlos_task_t *t = self->tasks[self->num_tasks - 1];
+        jlos_hash_chain_remove(&self->pid_hash, &t->pid_hash_node);
+        jlos_timer_wheel_del(&t->sleep_node);
+        if (!jlos_list_empty(&t->zombie_node)) {
+            jlos_list_del_init(&t->zombie_node);
+        }
+        self->tasks[self->num_tasks - 1] = nullptr;
+        self->num_tasks--;
+        t->slot_idx = -1;
+        jlos_spin_unlock_irqrestore(&self->manager_lock, flags);
+        task_destroy(t);
+    }
     jlos_hash_chain_destroy(&self->pid_hash);
     jlos_kfree(self->tasks);
     self->tasks = nullptr;
     self->max_tasks = 0;
-    self->num_tasks = 0;
     g_task_manager_ptr = nullptr;
 }
 
@@ -786,25 +826,35 @@ void jlos_task_manager_schedule(jlos_task_manager_t* self)
         }
     }
 
+    jlos_list_head_t reap_list;
+    jlos_list_init(&reap_list);
     {
         uint32_t mgr_flags = jlos_spin_lock_irqsave(&self->manager_lock);
         if (!jlos_list_empty(&self->zombie_head)) {
             jlos_list_head_t *pos, *n;
             jlos_list_for_each_safe(pos, n, &self->zombie_head) {
                 jlos_task_t *z = container_of(pos, jlos_task_t, zombie_node);
-                if (z == prev) {
+                if (z == prev || jlos_hal_is_task_in_use(z)) {
                     continue;
                 }
-                if (jlos_hal_is_task_in_use(z)) {
+                jlos_list_del_init(&z->zombie_node);
+                if (!task_unlink_locked(self, z)) {
+                    jlos_list_add_tail(&z->zombie_node, &self->zombie_head);
                     continue;
                 }
-                jlos_list_del_init(pos);
-
-                task_free_locked(self, z);
+                jlos_list_add_tail(&z->zombie_node, &reap_list);
             }
         }
         jlos_timer_wheel_advance(&self->sleep_wheel, jlos_timek_get_ticks(), sleep_expire, self);
         jlos_spin_unlock_irqrestore(&self->manager_lock, mgr_flags);
+    }
+    {
+        jlos_list_head_t *pos, *n;
+        jlos_list_for_each_safe(pos, n, &reap_list) {
+            jlos_task_t *z = container_of(pos, jlos_task_t, zombie_node);
+            jlos_list_del_init(&z->zombie_node);
+            task_destroy(z);
+        }
     }
 
     jlos_task_t *next = rq_dequeue(self);
